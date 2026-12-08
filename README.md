@@ -3,3 +3,28 @@
 Digital ordering and customer engagement system: customer and staff mobile apps, an owner web dashboard, and a central backend API.
 
 Development is backend first. The mobile apps and dashboard will be added after the UI templates are chosen.
+
+## Repository layout
+
+| Folder | Contents |
+| --- | --- |
+| `backend/` | Node.js, Express 5, MySQL API (`/api/v1`) |
+| `docker-compose.yml` | Local MySQL 8.4 for development and tests |
+
+## Backend: local setup
+
+Requires Node.js 22 or later and Docker.
+
+```bash
+docker compose up -d            # MySQL on localhost:3306, creates ctrl_brew and ctrl_brew_test
+cd backend
+cp .env.example .env            # set DB_PASSWORD=ctrl_brew for the Docker database
+npm install
+npm run migrate:latest          # creates the tables
+npm run dev                     # http://localhost:3000/api/v1/health
+npm test                        # migrates and tests the ctrl_brew_test database
+```
+
+Every response is either `{ "data": ... }` or `{ "error": { "code", "message", "details"?, "requestId" } }`.
+
+Database schema, ERD and rollback steps: [backend/docs/database.md](backend/docs/database.md).

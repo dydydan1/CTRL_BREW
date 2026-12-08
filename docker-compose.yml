@@ -1,0 +1,18 @@
+# Local MySQL for development and tests. Not used in production.
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: ctrl_brew
+      MYSQL_USER: ctrl_brew
+      MYSQL_PASSWORD: ctrl_brew
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_0900_ai_ci
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./backend/db/docker-init:/docker-entrypoint-initdb.d:ro
+
+volumes:
+  mysql-data:
