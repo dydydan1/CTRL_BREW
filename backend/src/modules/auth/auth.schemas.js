@@ -47,3 +47,19 @@ export const loginSchema = {
 export const refreshTokenSchema = {
   body: z.object({ refreshToken: z.string().min(20).max(200) }),
 };
+
+export const forgotPasswordSchema = {
+  body: z.object({ email }),
+};
+
+export const resetPasswordSchema = {
+  body: z.object({ email, code, newPassword: password, confirmPassword: z.string() })
+    .refine((body) => body.newPassword === body.confirmPassword, {
+      path: ['confirmPassword'],
+      message: 'Passwords do not match.',
+    })
+    .refine((body) => body.newPassword.toLowerCase() !== body.email, {
+      path: ['newPassword'],
+      message: 'Password must not be your email address.',
+    }),
+};

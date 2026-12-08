@@ -3,13 +3,23 @@ import { hashPassword, verifyPassword } from '../../utils/passwords.js';
 import { env } from '../../config/env.js';
 import { generateRefreshToken, hashRefreshToken, signAccessToken } from '../../utils/tokens.js';
 import { codeMatchesHash, generateNumericCode, hashCode } from '../../utils/codes.js';
+import { recordAudit } from '../audit/audit.service.js';
 import * as repo from './auth.repository.js';
 
 export const EMAIL_CODE_TTL_MINUTES = 30;
 export const MAX_CODE_ATTEMPTS = 5;
 export const RESEND_COOLDOWN_SECONDS = 60;
 
-const PURPOSE = 'email_verification';
+const EMAIL_MESSAGES = {
+  email_verification: (user, code) => ({
+    subject: 'Your Top G Fog and Brew verification code',
+    text: `Hi ${user.full_name},\n\nYour verification code is ${code}. It expires in ${EMAIL_CODE_TTL_MINUTES} minutes.\n\nIf you did not create an account, you can ignore this email.`,
+  }),
+  password_reset: (user, code) => ({
+    subject: 'Reset your Top G Fog and Brew password',
+    text: `Hi ${user.full_name},\n\nYour password reset code is ${code}. It expires in ${EMAIL_CODE_TTL_MINUTES} minutes.\n\nIf you did not ask to reset your password, you can ignore this email. Your password stays the same.`,
+  }),
+};
 
 function toPublicUser(user) {
   return {
@@ -60,21 +70,49 @@ async function issueSession(trx, user, { userAgent, ipAddress }) {
   };
 }
 
-async function issueEmailCode(trx, mailer, user) {
+async function issueEmailCode(trx, mailer, user, purpose) {
   const code = generateNumericCode();
-  await repo.closeOpenCodes(trx, user.id, PURPOSE);
+  await repo.closeOpenCodes(trx, user.id, purpose);
   await repo.insertCode(trx, {
     user_id: user.id,
-    purpose: PURPOSE,
+    purpose,
     code_hash: hashCode(code),
     expires_at: new Date(Date.now() + EMAIL_CODE_TTL_MINUTES * 60_000),
   });
+  await mailer.send({ to: user.email, ...EMAIL_MESSAGES[purpose](user, code) });
+}
 
-  await mailer.send({
-    to: user.email,
-    subject: 'Your Top G Fog and Brew verification code',
-    text: `Hi ${user.full_name},\n\nYour verification code is ${code}. It expires in ${EMAIL_CODE_TTL_MINUTES} minutes.\n\nIf you did not create an account, you can ignore this email.`,
-  });
+// Sends a new code unless one was sent less than RESEND_COOLDOWN_SECONDS ago.
+async function issueEmailCodeUnlessRecent(trx, mailer, user, purpose) {
+  const latest = await repo.latestOpenCode(trx, user.id, purpose, { forUpdate: true });
+  if (latest && Date.now() - latest.created_at.getTime() < RESEND_COOLDOWN_SECONDS * 1000) return;
+  await issueEmailCode(trx, mailer, user, purpose);
+}
+
+// Checks a code inside a transaction and marks it used on success.
+// A wrong code returns { wrongCode: true } instead of throwing, so the caller can let the
+// transaction commit (keeping the attempt count) and throw afterwards with throwIfWrongCode.
+async function consumeCode(trx, userId, purpose, code) {
+  const stored = await repo.latestOpenCode(trx, userId, purpose, { forUpdate: true });
+  if (!stored || stored.expires_at <= new Date()) {
+    throw new AppError(400, 'CODE_EXPIRED', 'The code has expired. Request a new one.');
+  }
+  if (stored.attempt_count >= MAX_CODE_ATTEMPTS) {
+    throw new AppError(429, 'TOO_MANY_ATTEMPTS', 'Too many wrong codes. Request a new one.');
+  }
+  if (!codeMatchesHash(code, stored.code_hash)) {
+    await trx('verification_codes').where({ id: stored.id }).increment('attempt_count', 1);
+    return { wrongCode: true };
+  }
+  await trx('verification_codes').where({ id: stored.id }).update({ consumed_at: new Date() });
+  return { ok: true };
+}
+
+const invalidCode = () => new AppError(400, 'INVALID_CODE', 'The code is incorrect.');
+
+function throwIfWrongCode(result) {
+  if (result?.wrongCode) throw invalidCode();
+  return result;
 }
 
 export function createAuthService({ db, mailer }) {
@@ -101,7 +139,7 @@ export function createAuthService({ db, mailer }) {
           };
           user.id = await repo.insertUser(trx, user);
           await repo.insertCustomerProfile(trx, user.id);
-          await issueEmailCode(trx, mailer, user);
+          await issueEmailCode(trx, mailer, user, 'email_verification');
           return toPublicUser(user);
         });
       } catch (error) {
@@ -117,31 +155,54 @@ export function createAuthService({ db, mailer }) {
     async verifyEmail({ email, code }) {
       return db.transaction(async (trx) => {
         const user = await repo.findUserByEmail(trx, email);
-        if (!user) throw new AppError(400, 'INVALID_CODE', 'The code is incorrect.');
+        if (!user) throw invalidCode();
         if (user.email_verified_at) return toPublicUser(user);
 
-        const stored = await repo.latestOpenCode(trx, user.id, PURPOSE, { forUpdate: true });
-        if (!stored || stored.expires_at <= new Date()) {
-          throw new AppError(400, 'CODE_EXPIRED', 'The code has expired. Request a new one.');
-        }
-        if (stored.attempt_count >= MAX_CODE_ATTEMPTS) {
-          throw new AppError(429, 'TOO_MANY_ATTEMPTS', 'Too many wrong codes. Request a new one.');
-        }
-
-        if (!codeMatchesHash(code, stored.code_hash)) {
-          await trx('verification_codes').where({ id: stored.id }).increment('attempt_count', 1);
-          return { wrongCode: true };
-        }
+        const check = await consumeCode(trx, user.id, 'email_verification', code);
+        if (check.wrongCode) return check;
 
         const now = new Date();
-        await trx('verification_codes').where({ id: stored.id }).update({ consumed_at: now });
         await trx('users').where({ id: user.id }).update({ email_verified_at: now });
         return toPublicUser({ ...user, email_verified_at: now });
-      }).then((result) => {
-        // Thrown outside the transaction so the attempt counter increment is kept.
-        if (result.wrongCode) throw new AppError(400, 'INVALID_CODE', 'The code is incorrect.');
-        return result;
+      }).then(throwIfWrongCode);
+    },
+
+    // Always succeeds from the caller's view, so it cannot be used to discover registered emails.
+    async forgotPassword({ email }) {
+      await db.transaction(async (trx) => {
+        const user = await repo.findUserByEmail(trx, email);
+        if (!user || user.status === 'anonymised') return;
+        await issueEmailCodeUnlessRecent(trx, mailer, user, 'password_reset');
       });
+    },
+
+    // Sets a new password with an emailed code and ends every session of that user.
+    // It does not log the user in, and it does not lift a restriction or deactivation.
+    async resetPassword({ email, code, newPassword }, { ipAddress, requestId } = {}) {
+      const passwordHash = await hashPassword(newPassword);
+      await db.transaction(async (trx) => {
+        const user = await repo.findUserWithRoleByEmail(trx, email);
+        if (!user || user.status === 'anonymised') throw invalidCode();
+
+        const check = await consumeCode(trx, user.id, 'password_reset', code);
+        if (check.wrongCode) return check;
+
+        // Receiving the code proves the user owns the email, so it also counts as verification.
+        await trx('users').where({ id: user.id }).update({
+          password_hash: passwordHash,
+          email_verified_at: user.email_verified_at ?? new Date(),
+        });
+        await repo.revokeAllRefreshTokens(trx, user.id);
+        await recordAudit(trx, {
+          actor: { id: user.id, role: user.role },
+          action: 'auth.password_reset',
+          entityType: 'user',
+          entityId: user.id,
+          ipAddress,
+          requestId,
+        });
+        return null;
+      }).then(throwIfWrongCode);
     },
 
     async login({ email, password }, client) {
@@ -215,11 +276,7 @@ export function createAuthService({ db, mailer }) {
       await db.transaction(async (trx) => {
         const user = await repo.findUserByEmail(trx, email);
         if (!user || user.email_verified_at) return;
-
-        const latest = await repo.latestOpenCode(trx, user.id, PURPOSE, { forUpdate: true });
-        if (latest && Date.now() - latest.created_at.getTime() < RESEND_COOLDOWN_SECONDS * 1000) return;
-
-        await issueEmailCode(trx, mailer, user);
+        await issueEmailCodeUnlessRecent(trx, mailer, user, 'email_verification');
       });
     },
   };

@@ -29,5 +29,15 @@ export function createAuthController(authService) {
       await authService.resendVerification(req.validated.body);
       res.json({ data: { message: 'If the account exists and is not verified yet, a new code has been sent.' } });
     },
+
+    async forgotPassword(req, res) {
+      await authService.forgotPassword(req.validated.body);
+      res.json({ data: { message: 'If an account with this email exists, a reset code has been sent.' } });
+    },
+
+    async resetPassword(req, res) {
+      await authService.resetPassword(req.validated.body, { ipAddress: req.ip, requestId: req.id });
+      res.json({ data: { message: 'Your password has been changed. Please log in again.' } });
+    },
   };
 }

@@ -6,7 +6,8 @@ import { AppError } from '../../utils/AppError.js';
 import { createAuthService } from './auth.service.js';
 import { createAuthController } from './auth.controller.js';
 import {
-  loginSchema, refreshTokenSchema, registerSchema, resendVerificationSchema, verifyEmailSchema,
+  forgotPasswordSchema, loginSchema, refreshTokenSchema, registerSchema,
+  resendVerificationSchema, resetPasswordSchema, verifyEmailSchema,
 } from './auth.schemas.js';
 
 export function createAuthRoutes({ db, mailer }) {
@@ -29,6 +30,8 @@ export function createAuthRoutes({ db, mailer }) {
   router.post('/login', validate(loginSchema), controller.login);
   router.post('/refresh', validate(refreshTokenSchema), controller.refresh);
   router.post('/logout', validate(refreshTokenSchema), controller.logout);
+  router.post('/forgot-password', validate(forgotPasswordSchema), controller.forgotPassword);
+  router.post('/reset-password', validate(resetPasswordSchema), controller.resetPassword);
 
   return router;
 }
