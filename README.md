@@ -20,8 +20,11 @@ docker compose up -d            # MySQL on localhost:3306, creates ctrl_brew and
 cd backend
 cp .env.example .env            # set DB_PASSWORD=ctrl_brew for the Docker database
 npm install
+npm run migrate:latest          # creates the tables
 npm run dev                     # http://localhost:3000/api/v1/health
-npm test                        # runs against the ctrl_brew_test database
+npm test                        # migrates and tests the ctrl_brew_test database
 ```
 
 Every response is either `{ "data": ... }` or `{ "error": { "code", "message", "details"?, "requestId" } }`.
+
+Database schema, ERD and rollback steps: [backend/docs/database.md](backend/docs/database.md).

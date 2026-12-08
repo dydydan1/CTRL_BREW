@@ -1,0 +1,124 @@
+# Database
+
+MySQL 8.4, InnoDB, `utf8mb4`. Schema changes are made only through Knex migrations in `db/migrations/`.
+
+## Conventions
+
+- Primary keys are `BIGINT UNSIGNED` auto-increment, except small reference tables (`roles`, `permissions`).
+- Timestamps are `DATETIME(3)` in UTC. The connection sets `time_zone = '+00:00'`; business logic converts to Asia/Manila.
+- Money will be stored as integer centavos (from Phase 3 on).
+- Secrets are stored only as hashes: `password_hash` (Argon2id, Phase 2), `token_hash` and `code_hash` (SHA-256).
+- Users are never hard-deleted. Account deletion anonymises personal fields (Phase 2), so financial and audit records keep their references.
+
+## Tables so far (Phase 1)
+
+```mermaid
+erDiagram
+  roles ||--o{ role_permissions : grants
+  permissions ||--o{ role_permissions : "granted by"
+  roles ||--o{ users : has
+  users ||--o| customer_profiles : "customer data"
+  users ||--o{ refresh_tokens : sessions
+  users ||--o{ verification_codes : codes
+  users ||--o{ account_deletion_requests : requests
+  users ||--o{ push_devices : devices
+  users ||--o{ audit_logs : "acted in"
+
+  roles {
+    int id PK
+    varchar code UK
+    varchar name
+  }
+  permissions {
+    int id PK
+    varchar code UK
+    varchar description
+  }
+  role_permissions {
+    int role_id PK,FK
+    int permission_id PK,FK
+  }
+  users {
+    bigint id PK
+    int role_id FK
+    varchar full_name
+    varchar email UK
+    varchar mobile_number UK
+    varchar password_hash
+    enum status
+    enum preferred_language
+    datetime email_verified_at
+    datetime mobile_verified_at
+  }
+  customer_profiles {
+    bigint user_id PK,FK
+    int points_balance
+    bool nearby_promotions_opt_in
+    enum location_permission_state
+  }
+  refresh_tokens {
+    bigint id PK
+    bigint user_id FK
+    char token_hash UK
+    datetime expires_at
+    datetime revoked_at
+    bigint replaced_by_id FK
+  }
+  verification_codes {
+    bigint id PK
+    bigint user_id FK
+    enum purpose
+    char code_hash
+    varchar new_value
+    datetime expires_at
+    datetime consumed_at
+    tinyint attempt_count
+  }
+  account_deletion_requests {
+    bigint id PK
+    bigint user_id FK
+    enum status
+    bigint processed_by FK
+    datetime processed_at
+  }
+  push_devices {
+    bigint id PK
+    bigint user_id FK
+    varchar push_token UK
+    enum platform
+  }
+  audit_logs {
+    bigint id PK
+    bigint actor_user_id FK
+    varchar actor_role
+    varchar action
+    varchar entity_type
+    varchar entity_id
+    json metadata
+  }
+```
+
+| Migration | Creates | Notes |
+| --- | --- | --- |
+| `20261208000001_create_roles_and_permissions` | `roles`, `permissions`, `role_permissions` | Seeds Owner, Staff, Customer and 15 permissions. Owner gets all; Staff gets `orders.process`, `payments.verify_cash`, `rewards.redeem`, `settings.view`. |
+| `20261208000002_create_users_and_customer_profiles` | `users`, `customer_profiles` | Email unique and case-insensitive. Mobile unique, nullable for staff. `points_balance` is unsigned. |
+| `20261208000003_create_auth_support_tables` | `refresh_tokens`, `verification_codes`, `account_deletion_requests`, `push_devices` | Tokens and codes are stored hashed. |
+| `20261208000004_create_audit_logs` | `audit_logs` | Append-only by convention: the code only inserts. |
+
+## Commands (run in `backend/`)
+
+| Command | What it does |
+| --- | --- |
+| `npm run migrate:latest` | Applies all pending migrations |
+| `npm run migrate:status` | Lists applied and pending migrations |
+| `npm run migrate:rollback` | Undoes the last batch |
+| `npm run migrate:rollback:all` | Undoes every migration (development only) |
+| `npm run migrate:make <name>` | Creates a new migration from `db/migration.stub` |
+
+## Rollback
+
+Every migration has a `down` that drops exactly what its `up` created, in reverse order. The test suite rolls everything back and re-applies it on each run.
+
+- To undo the last deploy's migrations: `npm run migrate:rollback`.
+- Rolling back drops tables **and their data**. In production, take a backup first and never run `migrate:rollback:all`.
+- Once a migration has run in production, do not edit it. Write a new migration instead.

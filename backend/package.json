@@ -11,7 +11,12 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "migrate:latest": "knex migrate:latest",
+    "migrate:rollback": "knex migrate:rollback",
+    "migrate:rollback:all": "knex migrate:rollback --all",
+    "migrate:status": "knex migrate:status",
+    "migrate:make": "knex migrate:make"
   },
   "dependencies": {
     "cors": "^2.8.6",
