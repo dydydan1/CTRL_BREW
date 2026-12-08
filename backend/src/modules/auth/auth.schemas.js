@@ -10,7 +10,7 @@ const philippineMobile = z.string().trim()
   .transform((value) => `+63${value.slice(-10)}`);
 
 // Length-based policy (NIST SP 800-63B): at least 8 characters, no forced character classes.
-const password = z.string().min(8, 'Password must be at least 8 characters.').max(128, 'Password must be at most 128 characters.');
+export const password = z.string().min(8, 'Password must be at least 8 characters.').max(128, 'Password must be at most 128 characters.');
 
 const code = z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.');
 

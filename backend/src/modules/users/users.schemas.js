@@ -1,0 +1,29 @@
+import { z } from 'zod';
+import { password } from '../auth/auth.schemas.js';
+
+export const updateProfileSchema = {
+  body: z.strictObject({
+    fullName: z.string().trim().min(2, 'Enter your full name.').max(120).optional(),
+    preferredLanguage: z.enum(['en', 'fil']).optional(),
+  }).refine((body) => Object.keys(body).length > 0, 'Send at least one field to change.'),
+};
+
+export const changePasswordSchema = {
+  body: z.object({
+    currentPassword: z.string().min(1, 'Enter your current password.').max(128),
+    newPassword: password,
+    confirmPassword: z.string(),
+  })
+    .refine((body) => body.newPassword === body.confirmPassword, {
+      path: ['confirmPassword'],
+      message: 'Passwords do not match.',
+    })
+    .refine((body) => body.newPassword !== body.currentPassword, {
+      path: ['newPassword'],
+      message: 'The new password must be different from the current one.',
+    }),
+};
+
+export const deactivateSchema = {
+  body: z.object({ password: z.string().min(1, 'Enter your password.').max(128) }),
+};
