@@ -1,0 +1,128 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Top G Fog and Brew API",
+    "version": "0.1.0",
+    "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers."
+  },
+  "servers": [
+    { "url": "http://localhost:3000/api/v1", "description": "Local development" }
+  ],
+  "tags": [
+    { "name": "System", "description": "Service status" }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "tags": ["System"],
+        "summary": "Check that the API and its database are up",
+        "description": "Public. Returns 200 when MySQL answers within 2 seconds, otherwise 503. Use it for uptime monitors and load balancer checks.",
+        "operationId": "getHealth",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "API and database are up",
+            "headers": { "X-Request-Id": { "$ref": "#/components/headers/X-Request-Id" } },
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" },
+                "example": { "data": { "status": "ok", "database": "up", "uptimeSeconds": 42, "timestamp": "2026-12-08T13:00:00.000Z" } }
+              }
+            }
+          },
+          "503": {
+            "description": "The database is unreachable",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" },
+                "example": { "data": { "status": "unavailable", "database": "down", "uptimeSeconds": 42, "timestamp": "2026-12-08T13:00:00.000Z" } }
+              }
+            }
+          },
+          "429": { "$ref": "#/components/responses/RateLimited" }
+        }
+      }
+    }
+  },
+  "components": {
+    "headers": {
+      "X-Request-Id": {
+        "description": "Identifies the request in server logs. Quote it when reporting a problem.",
+        "schema": { "type": "string" }
+      }
+    },
+    "schemas": {
+      "HealthResponse": {
+        "type": "object",
+        "required": ["data"],
+        "properties": {
+          "data": {
+            "type": "object",
+            "required": ["status", "database", "uptimeSeconds", "timestamp"],
+            "properties": {
+              "status": { "type": "string", "enum": ["ok", "unavailable"] },
+              "database": { "type": "string", "enum": ["up", "down"] },
+              "uptimeSeconds": { "type": "integer", "minimum": 0 },
+              "timestamp": { "type": "string", "format": "date-time" }
+            }
+          }
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": ["error"],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": ["code", "message", "requestId"],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Stable, machine-readable error code.",
+                "examples": ["VALIDATION_ERROR", "NOT_FOUND", "RATE_LIMITED"]
+              },
+              "message": { "type": "string", "description": "Human-readable explanation." },
+              "details": {
+                "type": "array",
+                "description": "Present for VALIDATION_ERROR: one entry per invalid field.",
+                "items": { "$ref": "#/components/schemas/ValidationIssue" }
+              },
+              "requestId": { "type": "string" }
+            }
+          }
+        }
+      },
+      "ValidationIssue": {
+        "type": "object",
+        "required": ["location", "path", "message"],
+        "properties": {
+          "location": { "type": "string", "enum": ["params", "query", "body"] },
+          "path": { "type": "string", "description": "Dot path of the field, e.g. `items.0.quantity`." },
+          "message": { "type": "string" }
+        }
+      }
+    },
+    "responses": {
+      "ValidationError": {
+        "description": "The request failed validation (code `VALIDATION_ERROR`), or its body was not valid JSON (code `INVALID_JSON`).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "NotFound": {
+        "description": "The route or resource does not exist (code `NOT_FOUND`).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "PayloadTooLarge": {
+        "description": "The request body is over 100 kb (code `PAYLOAD_TOO_LARGE`).",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "RateLimited": {
+        "description": "Too many requests from this IP (code `RATE_LIMITED`). Retry after the time in the `RateLimit` header.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      },
+      "InternalError": {
+        "description": "Unexpected server error (code `INTERNAL_ERROR`). Details are only in the server logs.",
+        "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Error" } } }
+      }
+    }
+  }
+}
