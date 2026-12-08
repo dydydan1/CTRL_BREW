@@ -19,5 +19,20 @@ export function createUsersController(service) {
       await service.deactivate(req.user, req.validated.body, clientInfo(req));
       res.json({ data: { message: 'Your account is deactivated. Log in again at any time to reactivate it.' } });
     },
+
+    async changeEmail(req, res) {
+      await service.requestEmailChange(req.user, req.validated.body);
+      res.json({ data: { message: 'A confirmation code has been sent to your new email address.' } });
+    },
+
+    async confirmEmailChange(req, res) {
+      await service.confirmEmailChange(req.user, req.validated.body, clientInfo(req));
+      res.json({ data: { message: 'Your email has been changed. Please log in again with your new email.' } });
+    },
+
+    async requestDeletion(req, res) {
+      const request = await service.requestDeletion(req.user, req.validated.body, clientInfo(req));
+      res.status(201).json({ data: { request } });
+    },
   };
 }

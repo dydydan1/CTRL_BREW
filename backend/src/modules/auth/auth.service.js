@@ -2,13 +2,13 @@ import { AppError } from '../../utils/AppError.js';
 import { hashPassword, verifyPassword } from '../../utils/passwords.js';
 import { env } from '../../config/env.js';
 import { generateRefreshToken, hashRefreshToken, signAccessToken } from '../../utils/tokens.js';
-import { codeMatchesHash, generateNumericCode, hashCode } from '../../utils/codes.js';
 import { recordAudit } from '../audit/audit.service.js';
 import * as repo from './auth.repository.js';
+import {
+  EMAIL_CODE_TTL_MINUTES, consumeCode, invalidCode, issueCode, issueCodeUnlessRecent, throwIfWrongCode,
+} from './verificationCodes.js';
 
-export const EMAIL_CODE_TTL_MINUTES = 30;
-export const MAX_CODE_ATTEMPTS = 5;
-export const RESEND_COOLDOWN_SECONDS = 60;
+export { EMAIL_CODE_TTL_MINUTES, MAX_CODE_ATTEMPTS, RESEND_COOLDOWN_SECONDS } from './verificationCodes.js';
 
 const EMAIL_MESSAGES = {
   email_verification: (user, code) => ({
@@ -41,11 +41,24 @@ function sessionBlocker(user) {
   if (!user.email_verified_at) return new AppError(403, 'EMAIL_NOT_VERIFIED', 'Verify your email before logging in.');
   if (user.status === 'restricted') return new AppError(403, 'ACCOUNT_RESTRICTED', 'This account is restricted. Please contact the shop.');
   if (user.status === 'deletion_requested') {
-    return new AppError(403, 'ACCOUNT_DELETION_REQUESTED', 'This account is scheduled for deletion. Please contact the shop.');
+    return new AppError(403, 'ACCOUNT_DELETION_REQUESTED', 'This account is scheduled for deletion. You can cancel the request before the shop processes it.');
   }
   if (user.status === 'deactivated') return new AppError(403, 'ACCOUNT_DEACTIVATED', 'This account is deactivated. Please contact the shop.');
   if (user.status !== 'active') return new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.');
   return null;
+}
+
+// Returns the user (with role) when the email and password match, else throws the same error for every failure.
+async function checkCredentials(db, email, password) {
+  const user = await repo.findUserWithRoleByEmail(db, email);
+  const passwordOk = user
+    ? await verifyPassword(user.password_hash, password)
+    : (await verifyPassword(await dummyHash(), password), false);
+
+  if (!user || !passwordOk || user.status === 'anonymised') {
+    throw new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.');
+  }
+  return user;
 }
 
 async function issueSession(trx, user, { userAgent, ipAddress }) {
@@ -70,50 +83,12 @@ async function issueSession(trx, user, { userAgent, ipAddress }) {
   };
 }
 
-async function issueEmailCode(trx, mailer, user, purpose) {
-  const code = generateNumericCode();
-  await repo.closeOpenCodes(trx, user.id, purpose);
-  await repo.insertCode(trx, {
-    user_id: user.id,
-    purpose,
-    code_hash: hashCode(code),
-    expires_at: new Date(Date.now() + EMAIL_CODE_TTL_MINUTES * 60_000),
-  });
-  await mailer.send({ to: user.email, ...EMAIL_MESSAGES[purpose](user, code) });
-}
-
-// Sends a new code unless one was sent less than RESEND_COOLDOWN_SECONDS ago.
-async function issueEmailCodeUnlessRecent(trx, mailer, user, purpose) {
-  const latest = await repo.latestOpenCode(trx, user.id, purpose, { forUpdate: true });
-  if (latest && Date.now() - latest.created_at.getTime() < RESEND_COOLDOWN_SECONDS * 1000) return;
-  await issueEmailCode(trx, mailer, user, purpose);
-}
-
-// Checks a code inside a transaction and marks it used on success.
-// A wrong code returns { wrongCode: true } instead of throwing, so the caller can let the
-// transaction commit (keeping the attempt count) and throw afterwards with throwIfWrongCode.
-async function consumeCode(trx, userId, purpose, code) {
-  const stored = await repo.latestOpenCode(trx, userId, purpose, { forUpdate: true });
-  if (!stored || stored.expires_at <= new Date()) {
-    throw new AppError(400, 'CODE_EXPIRED', 'The code has expired. Request a new one.');
-  }
-  if (stored.attempt_count >= MAX_CODE_ATTEMPTS) {
-    throw new AppError(429, 'TOO_MANY_ATTEMPTS', 'Too many wrong codes. Request a new one.');
-  }
-  if (!codeMatchesHash(code, stored.code_hash)) {
-    await trx('verification_codes').where({ id: stored.id }).increment('attempt_count', 1);
-    return { wrongCode: true };
-  }
-  await trx('verification_codes').where({ id: stored.id }).update({ consumed_at: new Date() });
-  return { ok: true };
-}
-
-const invalidCode = () => new AppError(400, 'INVALID_CODE', 'The code is incorrect.');
-
-function throwIfWrongCode(result) {
-  if (result?.wrongCode) throw invalidCode();
-  return result;
-}
+const emailArgs = (user, purpose) => ({
+  userId: user.id,
+  purpose,
+  to: user.email,
+  message: (code) => EMAIL_MESSAGES[purpose](user, code),
+});
 
 export function createAuthService({ db, mailer }) {
   return {
@@ -139,7 +114,7 @@ export function createAuthService({ db, mailer }) {
           };
           user.id = await repo.insertUser(trx, user);
           await repo.insertCustomerProfile(trx, user.id);
-          await issueEmailCode(trx, mailer, user, 'email_verification');
+          await issueCode(trx, mailer, emailArgs(user, 'email_verification'));
           return toPublicUser(user);
         });
       } catch (error) {
@@ -172,7 +147,7 @@ export function createAuthService({ db, mailer }) {
       await db.transaction(async (trx) => {
         const user = await repo.findUserByEmail(trx, email);
         if (!user || user.status === 'anonymised') return;
-        await issueEmailCodeUnlessRecent(trx, mailer, user, 'password_reset');
+        await issueCodeUnlessRecent(trx, mailer, emailArgs(user, 'password_reset'));
       });
     },
 
@@ -206,14 +181,7 @@ export function createAuthService({ db, mailer }) {
     },
 
     async login({ email, password }, client) {
-      const user = await repo.findUserWithRoleByEmail(db, email);
-      const passwordOk = user
-        ? await verifyPassword(user.password_hash, password)
-        : (await verifyPassword(await dummyHash(), password), false);
-
-      if (!user || !passwordOk || user.status === 'anonymised') {
-        throw new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.');
-      }
+      const user = await checkCredentials(db, email, password);
 
       // Approved rule: logging in reactivates an account the customer deactivated themselves.
       const reactivate = user.status === 'deactivated' && user.deactivated_by === 'customer';
@@ -228,6 +196,22 @@ export function createAuthService({ db, mailer }) {
         });
         const { session } = await issueSession(trx, user, client);
         return { ...session, reactivated: reactivate, user: toPublicUser(user) };
+      });
+    },
+
+    // A customer who asked for deletion cannot log in, so they cancel with email and password.
+    // It does not log them in. Only a pending request can be cancelled; the owner may have handled it already.
+    async cancelDeletion({ email, password }, { ipAddress, requestId } = {}) {
+      const user = await checkCredentials(db, email, password);
+      await db.transaction(async (trx) => {
+        const restored = await trx('users').where({ id: user.id, status: 'deletion_requested' }).update({ status: 'active' });
+        const cancelled = await trx('account_deletion_requests').where({ user_id: user.id, status: 'pending' }).update({ status: 'cancelled' });
+        if (!restored || !cancelled) {
+          throw new AppError(409, 'NO_PENDING_DELETION', 'This account has no pending deletion request.');
+        }
+        await recordAudit(trx, {
+          actor: { id: user.id, role: user.role }, action: 'user.deletion_cancel', entityType: 'user', entityId: user.id, ipAddress, requestId,
+        });
       });
     },
 
@@ -276,7 +260,7 @@ export function createAuthService({ db, mailer }) {
       await db.transaction(async (trx) => {
         const user = await repo.findUserByEmail(trx, email);
         if (!user || user.email_verified_at) return;
-        await issueEmailCodeUnlessRecent(trx, mailer, user, 'email_verification');
+        await issueCodeUnlessRecent(trx, mailer, emailArgs(user, 'email_verification'));
       });
     },
   };

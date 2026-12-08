@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { password } from '../auth/auth.schemas.js';
+import { email, password } from '../auth/auth.schemas.js';
 
 export const updateProfileSchema = {
   body: z.strictObject({
@@ -26,4 +26,19 @@ export const changePasswordSchema = {
 
 export const deactivateSchema = {
   body: z.object({ password: z.string().min(1, 'Enter your password.').max(128) }),
+};
+
+export const changeEmailSchema = {
+  body: z.object({ newEmail: email, password: z.string().min(1, 'Enter your password.').max(128) }),
+};
+
+export const confirmEmailChangeSchema = {
+  body: z.object({ code: z.string().trim().regex(/^\d{6}$/, 'Enter the 6-digit code.') }),
+};
+
+export const deletionRequestSchema = {
+  body: z.object({
+    password: z.string().min(1, 'Enter your password.').max(128),
+    reason: z.string().trim().max(500).optional(),
+  }),
 };

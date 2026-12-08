@@ -39,5 +39,10 @@ export function createAuthController(authService) {
       await authService.resetPassword(req.validated.body, { ipAddress: req.ip, requestId: req.id });
       res.json({ data: { message: 'Your password has been changed. Please log in again.' } });
     },
+
+    async cancelDeletion(req, res) {
+      await authService.cancelDeletion(req.validated.body, { ipAddress: req.ip, requestId: req.id });
+      res.json({ data: { message: 'Your deletion request is cancelled. You can log in again.' } });
+    },
   };
 }

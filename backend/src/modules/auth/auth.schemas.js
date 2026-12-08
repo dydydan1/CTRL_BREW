@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const email = z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address.'));
+export const email = z.string().trim().toLowerCase().max(254).pipe(z.email('Enter a valid email address.'));
 
 // Accepts 09XXXXXXXXX, 9XXXXXXXXX, 639XXXXXXXXX or +639XXXXXXXXX (spaces and dashes allowed)
 // and stores the international form +639XXXXXXXXX.

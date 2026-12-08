@@ -18,3 +18,17 @@ export function findPasswordHash(db, id, { forUpdate = false } = {}) {
 export function updateUser(trx, id, fields) {
   return trx('users').where({ id }).update(fields);
 }
+
+export function findUserIdByEmail(db, email) {
+  return db('users').where({ email }).first('id');
+}
+
+// Matches only an active account, so two requests at once cannot both succeed.
+export function markDeletionRequested(trx, id) {
+  return trx('users').where({ id, status: 'active' }).update({ status: 'deletion_requested' });
+}
+
+export async function insertDeletionRequest(trx, row) {
+  const [id] = await trx('account_deletion_requests').insert(row);
+  return trx('account_deletion_requests').where({ id }).first('id', 'status', 'requested_at');
+}

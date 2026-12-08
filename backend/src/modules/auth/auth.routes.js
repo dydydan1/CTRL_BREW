@@ -20,6 +20,7 @@ export function createAuthRoutes({ db, mailer }) {
   router.post('/login', validate(loginSchema), controller.login);
   router.post('/refresh', validate(refreshTokenSchema), controller.refresh);
   router.post('/logout', validate(refreshTokenSchema), controller.logout);
+  router.post('/cancel-deletion', validate(loginSchema), controller.cancelDeletion);
   router.post('/forgot-password', validate(forgotPasswordSchema), controller.forgotPassword);
   router.post('/reset-password', validate(resetPasswordSchema), controller.resetPassword);
 
