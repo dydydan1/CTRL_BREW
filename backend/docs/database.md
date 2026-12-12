@@ -6,7 +6,7 @@ MySQL 8.4, InnoDB, `utf8mb4`. Schema changes are made only through Knex migratio
 
 - Primary keys are `BIGINT UNSIGNED` auto-increment, except small reference tables (`roles`, `permissions`).
 - Timestamps are `DATETIME(3)` in UTC. The connection sets `time_zone = '+00:00'`; business logic converts to Asia/Manila.
-- Money will be stored as integer centavos (from Phase 3 on).
+- Money is stored as integer centavos (`products.base_price_centavos`).
 - Secrets are stored only as hashes: `password_hash` (Argon2id, Phase 2), `token_hash` and `code_hash` (SHA-256).
 - Users are never hard-deleted. Account deletion anonymises personal fields (Phase 2), so financial and audit records keep their references.
 
@@ -23,6 +23,7 @@ erDiagram
   users ||--o{ account_deletion_requests : requests
   users ||--o{ push_devices : devices
   users ||--o{ audit_logs : "acted in"
+  categories ||--o{ products : contains
 
   roles {
     int id PK
@@ -103,6 +104,16 @@ erDiagram
     int sort_order
     bool is_active
   }
+  products {
+    bigint id PK
+    bigint category_id FK
+    varchar name
+    text description
+    varchar image_url
+    int base_price_centavos
+    bool is_available
+    datetime archived_at
+  }
 ```
 
 | Migration | Creates | Notes |
@@ -113,6 +124,7 @@ erDiagram
 | `20261208000004_create_audit_logs` | `audit_logs` | Append-only by convention: the code only inserts. |
 | `20261208000005_add_deactivated_by_to_users` | adds `users.deactivated_by` (customer, owner) | A customer's own deactivation is undone by logging in; an owner's is not. |
 | `20261212000006_create_categories` | `categories` | Name unique and case-insensitive. Inactive categories are hidden from the public menu. Products, options and choices follow in later Phase 3 migrations. |
+| `20261212000007_create_products` | `products` | Price in integer centavos. `archived_at` is a soft delete so old orders keep their product. `is_available` is switched by hand. Option groups and choices follow in the next Phase 3 migration. |
 
 ## Commands (run in `backend/`)
 

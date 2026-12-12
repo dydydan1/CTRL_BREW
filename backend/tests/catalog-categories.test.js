@@ -27,6 +27,7 @@ const insertCategory = (name, extra = {}) => db('categories').insert({ name, ...
 
 async function clean() {
   await db('audit_logs').del();
+  await db('products').del();
   await db('categories').del();
   await db('refresh_tokens').del();
   await db('users').del();
