@@ -37,9 +37,11 @@ export function createDiscountService({ db }) {
   }
 
   return {
-    async apply({ subtotalCentavos, userId = null, code = null, now = new Date() }) {
-      // Nearby offers need the geofence phase, so they cannot be redeemed yet.
-      const running = db('promotions').where({ is_active: true, visibility: 'general' })
+    audienceAllows: async (promo, userId) => audienceOk(promo, userId, userId == null ? 0 : await completedOrders(userId)),
+
+    async apply({ subtotalCentavos, userId = null, code = null, now = new Date(), nearby = false }) {
+      // Nearby-only offers count only when the customer's own position is inside the geofence.
+      const running = db('promotions').where({ is_active: true }).whereIn('visibility', nearby ? ['general', 'nearby'] : ['general'])
         .andWhere('starts_at', '<=', now).andWhere('ends_at', '>', now);
       const completed = userId == null ? 0 : await completedOrders(userId);
       const context = { subtotalCentavos, userId, completed };
@@ -48,6 +50,7 @@ export function createDiscountService({ db }) {
         if (userId == null) throw refuse('LOGIN_REQUIRED', 'Log in to use a promo code.', 401);
         const promo = await db('promotions').where({ code: code.toUpperCase(), redemption_method: 'code' }).first();
         if (!promo) throw refuse('PROMO_NOT_FOUND', 'This promo code does not exist.');
+        if (promo.visibility === 'nearby' && !nearby) throw refuse('PROMO_NOT_NEARBY', 'This promotion is only for customers near the shop.');
         const live = await running.clone().where({ id: promo.id }).first();
         if (!live) throw refuse('PROMO_NOT_ACTIVE', 'This promotion is not running right now.');
         const result = await evaluate(live, context);

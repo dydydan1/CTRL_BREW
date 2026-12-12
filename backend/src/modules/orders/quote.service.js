@@ -3,6 +3,7 @@ import { loadProductOptionGroups } from '../catalog/options.service.js';
 import * as products from '../catalog/products.repository.js';
 import { checkScheduledTime, isOpenAt } from '../settings/schedule.js';
 import { createSettingsService } from '../settings/settings.service.js';
+import { isInsideGeofence } from '../../utils/geo.js';
 import { createDiscountService } from '../promotions/discount.service.js';
 
 const refuse = (code, message, itemIndex) => new AppError(422, code, message, itemIndex === undefined ? undefined : [{ itemIndex }]);
@@ -79,7 +80,8 @@ export function createQuoteService({ db }) {
       for (const [index, item] of body.items.entries()) items.push(await priceItem(item, index));
       const subtotalCentavos = items.reduce((sum, line) => sum + line.lineTotalCentavos, 0);
 
-      const applied = await discounts.apply({ subtotalCentavos, userId, code: body.promoCode ?? null, now });
+      const applied = await discounts.apply({ subtotalCentavos, userId, code: body.promoCode ?? null, now, nearby: isInsideGeofence(settings.location, body.location),
+      });
       const discountCentavos = applied?.discountCentavos ?? 0;
       // A free item becomes an extra line at no charge.
       if (applied?.freeItem) {

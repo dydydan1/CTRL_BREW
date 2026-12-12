@@ -12,6 +12,12 @@ const item = z.strictObject({
   })).max(30).default([]),
 });
 
+// Where the customer is right now. Used for the nearby check and then forgotten; never stored.
+export const locationBody = z.strictObject({
+  latitude: z.number().min(-90).max(90),
+  longitude: z.number().min(-180).max(180),
+});
+
 export const quoteSchema = {
   body: z.strictObject({
     orderType: z.enum(['dine_in', 'takeout']),
@@ -20,6 +26,7 @@ export const quoteSchema = {
     items: z.array(item).min(1).max(30),
     // Only the code is sent; the discount amount is always worked out by the server.
     promoCode: z.string().trim().min(3).max(30).optional(),
+    location: locationBody.optional(),
   }),
 };
 

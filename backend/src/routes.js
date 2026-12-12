@@ -7,6 +7,7 @@ import { createBusinessRoutes, createSettingsRoutes } from './modules/settings/s
 import { createOrdersRoutes, createQueueRoutes } from './modules/orders/orders.routes.js';
 import { createPaymentsRoutes } from './modules/payments/payments.routes.js';
 import { createLoyaltyRoutes, createRedemptionScanRoutes, createRewardsAdminRoutes, createRewardsMenuRoutes } from './modules/loyalty/loyalty.routes.js';
+import { createGeofenceRoutes } from './modules/geofence/geofence.routes.js';
 import { createPromotionsAdminRoutes, createPromotionsMenuRoutes } from './modules/promotions/promotions.routes.js';
 
 // Every versioned endpoint is mounted here, under /api/v1.
@@ -21,6 +22,7 @@ export function createApiRouter(dependencies) {
   router.use('/owner/rewards', createRewardsAdminRoutes(dependencies));
   router.use('/promotions', createPromotionsMenuRoutes(dependencies));
   router.use('/owner/promotions', createPromotionsAdminRoutes(dependencies));
+  router.use('/geofence', createGeofenceRoutes(dependencies));
   router.use('/redemptions', createRedemptionScanRoutes(dependencies));
   router.use('/loyalty', createLoyaltyRoutes(dependencies));
   router.use('/payments', createPaymentsRoutes(dependencies));

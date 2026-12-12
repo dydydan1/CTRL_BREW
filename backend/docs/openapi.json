@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.27.0",
+    "version": "0.29.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -3495,7 +3495,7 @@
         ],
         "summary": "Price a cart and check it can be ordered (public, saves nothing)",
         "operationId": "quoteOrder",
-        "description": "Prices come only from the menu. Refused with 422 and a code: PRODUCT_UNAVAILABLE, CHOICE_UNAVAILABLE, INVALID_SELECTION (details give itemIndex), SHOP_CLOSED, SCHEDULE_TOO_SOON, SCHEDULE_TOO_FAR. Scheduled orders return requiresReview true. A login is optional; with one, the promotions the customer may use are applied (the best automatic one, or the promo code). One promotion per order. Code problems give 422 PROMO_NOT_FOUND, PROMO_NOT_ACTIVE, PROMO_MIN_PURCHASE or PROMO_NOT_ELIGIBLE, and 401 LOGIN_REQUIRED without a login. A free item is added as a line priced 0 (isFree true).",
+        "description": "Prices come only from the menu. Refused with 422 and a code: PRODUCT_UNAVAILABLE, CHOICE_UNAVAILABLE, INVALID_SELECTION (details give itemIndex), SHOP_CLOSED, SCHEDULE_TOO_SOON, SCHEDULE_TOO_FAR. Scheduled orders return requiresReview true. A login is optional; with one, the promotions the customer may use are applied (the best automatic one, or the promo code). One promotion per order. Code problems give 422 PROMO_NOT_FOUND, PROMO_NOT_ACTIVE, PROMO_MIN_PURCHASE or PROMO_NOT_ELIGIBLE, and 401 LOGIN_REQUIRED without a login. A free item is added as a line priced 0 (isFree true). Send location to unlock nearby-only promotions inside the shop's geofence; without it they are not applied. A nearby code used from afar gives 422 PROMO_NOT_NEARBY.",
         "requestBody": {
           "required": true,
           "content": {
@@ -3568,6 +3568,26 @@
                   "promoCode": {
                     "type": "string",
                     "description": "Optional promo code. Needs a login. Only the code is sent; the server works out the discount."
+                  },
+                  "location": {
+                    "type": "object",
+                    "required": [
+                      "latitude",
+                      "longitude"
+                    ],
+                    "description": "Where the customer is right now. Used for the nearby check only and never stored.",
+                    "properties": {
+                      "latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    }
                   }
                 }
               }
@@ -3787,6 +3807,26 @@
                   "promoCode": {
                     "type": "string",
                     "description": "Optional promo code. Needs a login. Only the code is sent; the server works out the discount."
+                  },
+                  "location": {
+                    "type": "object",
+                    "required": [
+                      "latitude",
+                      "longitude"
+                    ],
+                    "description": "Where the customer is right now. Used for the nearby check only and never stored.",
+                    "properties": {
+                      "latitude": {
+                        "type": "number",
+                        "minimum": -90,
+                        "maximum": 90
+                      },
+                      "longitude": {
+                        "type": "number",
+                        "minimum": -180,
+                        "maximum": 180
+                      }
+                    }
                   }
                 }
               }
@@ -6013,6 +6053,166 @@
                             "foreground",
                             "background"
                           ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/promotions/nearby": {
+      "post": {
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "Nearby-only promotions for a customer at the shop (customer)",
+        "operationId": "listNearbyPromotions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "The app sends the customer's current position; the server checks it against the shop's geofence (200 m to start with) and forgets it. Shows only offers running now that the customer's audience can use. isNearby false means outside the geofence or the shop location is not set. A position sent by the app cannot be fully trusted, so a determined user could fake it.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "latitude",
+                  "longitude"
+                ],
+                "description": "Where the customer is right now. Used for the nearby check only and never stored.",
+                "properties": {
+                  "latitude": {
+                    "type": "number",
+                    "minimum": -90,
+                    "maximum": 90
+                  },
+                  "longitude": {
+                    "type": "number",
+                    "minimum": -180,
+                    "maximum": 180
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "isNearby": {
+                          "type": "boolean"
+                        },
+                        "promotions": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/PublicPromotion"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/geofence/events": {
+      "post": {
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "Report that the customer entered the shop's geofence (customer)",
+        "operationId": "geofenceEvent",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Always 200; read eligible and reason. The server re-checks the position, so the report is not simply trusted. Checks: nearby-promotion consent, location permission, geofence, opening hours, a running nearby campaign the customer can use, and one per Philippine day. When eligible, a notification is queued (sending comes with Phase 9). Nothing about the position is saved. Phones may delay or skip background reports, so detection is not guaranteed.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "event",
+                  "latitude",
+                  "longitude"
+                ],
+                "properties": {
+                  "event": {
+                    "type": "string",
+                    "enum": [
+                      "enter"
+                    ]
+                  },
+                  "latitude": {
+                    "type": "number"
+                  },
+                  "longitude": {
+                    "type": "number"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "eligible": {
+                          "type": "boolean"
+                        },
+                        "reason": {
+                          "type": "string",
+                          "enum": [
+                            "QUEUED",
+                            "NOT_OPTED_IN",
+                            "LOCATION_PERMISSION_OFF",
+                            "SHOP_LOCATION_NOT_SET",
+                            "OUTSIDE_GEOFENCE",
+                            "SHOP_CLOSED",
+                            "NO_PROMOTION",
+                            "ALREADY_NOTIFIED_TODAY"
+                          ]
+                        },
+                        "promotion": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "title": {
+                              "type": "string"
+                            }
+                          }
                         }
                       }
                     }

@@ -1,5 +1,8 @@
 import { AppError } from '../../utils/AppError.js';
+import { isInsideGeofence } from '../../utils/geo.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { createSettingsService } from '../settings/settings.service.js';
+import { createDiscountService } from './discount.service.js';
 
 const SOON_SECONDS = 24 * 60 * 60;
 
@@ -96,6 +99,20 @@ export function createPromotionsService({ db }) {
         .where({ is_active: true, visibility: 'general' }).andWhere('starts_at', '<=', now).andWhere('ends_at', '>', now)
         .orderBy('ends_at');
       return rows.map((row) => toPublic(row, now));
+    },
+
+    // Nearby-only offers for a customer standing inside the geofence. The position is checked and forgotten, never saved.
+    // Only offers this customer's audience can use are shown, so nothing is shown that they could not redeem.
+    async listNearby(userId, point, now = new Date()) {
+      const { location } = await createSettingsService({ db }).read();
+      if (!isInsideGeofence(location, point)) return { isNearby: false, promotions: [] };
+      const rows = await db('promotions')
+        .where({ is_active: true, visibility: 'nearby' }).andWhere('starts_at', '<=', now).andWhere('ends_at', '>', now)
+        .orderBy('ends_at');
+      const discounts = createDiscountService({ db });
+      const allowed = [];
+      for (const row of rows) if (await discounts.audienceAllows(row, userId)) allowed.push(row);
+      return { isNearby: true, promotions: allowed.map((row) => toPublic(row, now)) };
     },
 
     async listAll(now = new Date()) {
