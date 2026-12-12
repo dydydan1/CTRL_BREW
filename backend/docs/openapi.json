@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.13.0",
+    "version": "0.14.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -39,6 +39,10 @@
     {
       "name": "Settings",
       "description": "Business settings and weekly operating hours. `GET /business` is public. Staff and owner can read `/settings`; only the owner (`settings.manage`) can change it."
+    },
+    {
+      "name": "Orders",
+      "description": "Ordering. Phase 4. Quote first; checkout and the queue follow."
     }
   ],
   "paths": {
@@ -3460,6 +3464,184 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/orders/quote": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Price a cart and check it can be ordered (public, saves nothing)",
+        "operationId": "quoteOrder",
+        "description": "Prices come only from the menu. Refused with 422 and a code: PRODUCT_UNAVAILABLE, CHOICE_UNAVAILABLE, INVALID_SELECTION (details give itemIndex), SHOP_CLOSED, SCHEDULE_TOO_SOON, SCHEDULE_TOO_FAR. Scheduled orders return requiresReview true.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "orderType",
+                  "items"
+                ],
+                "properties": {
+                  "orderType": {
+                    "type": "string",
+                    "enum": [
+                      "dine_in",
+                      "takeout"
+                    ]
+                  },
+                  "scheduledFor": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "format": "date-time",
+                    "description": "Leave out for an immediate order."
+                  },
+                  "items": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 30,
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "productId",
+                        "quantity"
+                      ],
+                      "properties": {
+                        "productId": {
+                          "type": "integer"
+                        },
+                        "quantity": {
+                          "type": "integer",
+                          "minimum": 1,
+                          "maximum": 20
+                        },
+                        "selections": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "optionGroupId",
+                              "choiceIds"
+                            ],
+                            "properties": {
+                              "optionGroupId": {
+                                "type": "integer"
+                              },
+                              "choiceIds": {
+                                "type": "array",
+                                "items": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Quote",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "orderType": {
+                          "type": "string"
+                        },
+                        "scheduledFor": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "requiresReview": {
+                          "type": "boolean"
+                        },
+                        "items": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "productId": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "quantity": {
+                                "type": "integer"
+                              },
+                              "unitPriceCentavos": {
+                                "type": "integer"
+                              },
+                              "lineTotalCentavos": {
+                                "type": "integer"
+                              },
+                              "selections": {
+                                "type": "array",
+                                "items": {
+                                  "type": "object",
+                                  "properties": {
+                                    "optionGroupId": {
+                                      "type": "integer"
+                                    },
+                                    "optionGroupName": {
+                                      "type": "string"
+                                    },
+                                    "choices": {
+                                      "type": "array",
+                                      "items": {
+                                        "type": "object",
+                                        "properties": {
+                                          "id": {
+                                            "type": "integer"
+                                          },
+                                          "name": {
+                                            "type": "string"
+                                          },
+                                          "priceDeltaCentavos": {
+                                            "type": "integer"
+                                          }
+                                        }
+                                      }
+                                    }
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        },
+                        "subtotalCentavos": {
+                          "type": "integer"
+                        },
+                        "totalCentavos": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The cart cannot be ordered"
           }
         }
       }
