@@ -18,6 +18,8 @@ export const quoteSchema = {
     // Leave out (or null) for an immediate order.
     scheduledFor: z.iso.datetime({ offset: true }).nullish(),
     items: z.array(item).min(1).max(30),
+    // Only the code is sent; the discount amount is always worked out by the server.
+    promoCode: z.string().trim().min(3).max(30).optional(),
   }),
 };
 

@@ -51,3 +51,9 @@ export function requirePermission(db, permissionCode) {
     return granted ? next() : next(new AppError(403, 'FORBIDDEN', 'You do not have access to this.'));
   };
 }
+
+// For public endpoints that behave better when the caller is logged in. No token means anonymous; a bad token is still refused.
+export function optionalAuthenticate(db) {
+  const required = authenticate(db);
+  return (req, res, next) => (req.get('authorization') ? required(req, res, next) : next());
+}

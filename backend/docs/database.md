@@ -160,6 +160,8 @@ erDiagram
 | `20261212000016_create_points_transactions` | `points_transactions` | The points ledger. Balance is the sum of a customer's rows; rows are never edited. `(order_id, type)` is unique, so an order can earn points only once. |
 | `20261212000017_create_rewards` | `rewards` | Name, description, image link, required points, `is_available`. Never deleted, because redemptions will point at them. |
 | `20261212000018_create_reward_redemptions` | `reward_redemptions` | A confirmed reward choice: points (copied), status `active`, `redeemed`, `expired` or `cancelled`, expiry (24 hours), who scanned it and the points transaction. The QR token is not stored; it is signed from the id with a server secret. |
+| `20261212000019_create_promotions` | `promotions` | Title, image link, offer type (percentage, fixed amount, free item) with its one value, redemption method (automatic or code), code, minimum purchase, audience (loyal has its own completed-order count), visibility, start and end, and the owner's pause switch `is_active`. Never deleted. |
+| `20261212000020_add_order_promotions` | `orders` (3 columns), `promotion_usages` | Orders get `discount_centavos`, `promotion_id` and a copied `promotion_title`. `promotion_usages` has one row per order that used a promotion, with the discount and the customer. |
 
 ## Commands (run in `backend/`)
 

@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { authenticate, requirePermission, requireRole } from '../../middleware/auth.js';
+import { authenticate, optionalAuthenticate, requirePermission, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { createQuoteService } from './quote.service.js';
 import { createOrdersService } from './orders.service.js';
@@ -13,9 +13,10 @@ export function createOrdersRoutes({ db }) {
   const proposals = createProposalsService({ db });
   const router = Router();
 
-  // Public: the cart total can be shown before login. Nothing is saved.
-  router.post('/quote', validate(quoteSchema), async (req, res) => {
-    res.json({ data: await quotes.quote(req.validated.body) });
+  // Public: the cart total can be shown before login. Logging in adds the promotions the customer may use. Nothing is saved.
+  router.post('/quote', optionalAuthenticate(db), validate(quoteSchema), async (req, res) => {
+    const userId = req.user?.role === 'customer' ? req.user.id : null;
+    res.json({ data: await quotes.quote(req.validated.body, new Date(), userId) });
   });
 
   // Checkout needs a login (spec). Staff and owner do not place orders here.

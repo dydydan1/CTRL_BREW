@@ -12,7 +12,7 @@ export function createOrdersService({ db }) {
   async function place(user, body, now) {
     return db.transaction(async (trx) => {
       // Prices and availability are checked again here, inside the transaction, never trusted from the earlier quote.
-      const quote = await createQuoteService({ db: trx }).quote(body, now);
+      const quote = await createQuoteService({ db: trx }).quote(body, now, user.id);
       const { timezone } = await createSettingsService({ db: trx }).read();
       const account = await trx('users').where({ id: user.id }).first('full_name');
 
@@ -32,6 +32,9 @@ export function createOrdersService({ db }) {
         scheduled_for: quote.scheduledFor ? new Date(quote.scheduledFor) : null,
         subtotal_centavos: quote.subtotalCentavos,
         total_centavos: quote.totalCentavos,
+        discount_centavos: quote.discountCentavos,
+        promotion_id: quote.promotion?.id ?? null,
+        promotion_title: quote.promotion?.title ?? null,
         client_request_id: body.clientRequestId,
       });
 
@@ -48,6 +51,12 @@ export function createOrdersService({ db }) {
           order_item_id: itemId, group_name: s.optionGroupName, choice_name: c.name, price_delta_centavos: c.priceDeltaCentavos,
         })));
         if (rows.length) await trx('order_item_options').insert(rows);
+      }
+
+      if (quote.promotion) {
+        await trx('promotion_usages').insert({
+          promotion_id: quote.promotion.id, order_id: orderId, user_id: user.id, discount_centavos: quote.discountCentavos,
+        });
       }
 
       await trx('order_status_history').insert({

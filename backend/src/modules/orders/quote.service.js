@@ -3,6 +3,7 @@ import { loadProductOptionGroups } from '../catalog/options.service.js';
 import * as products from '../catalog/products.repository.js';
 import { checkScheduledTime, isOpenAt } from '../settings/schedule.js';
 import { createSettingsService } from '../settings/settings.service.js';
+import { createDiscountService } from '../promotions/discount.service.js';
 
 const refuse = (code, message, itemIndex) => new AppError(422, code, message, itemIndex === undefined ? undefined : [{ itemIndex }]);
 
@@ -10,6 +11,7 @@ const refuse = (code, message, itemIndex) => new AppError(422, code, message, it
 // Prices always come from the database, never from the app.
 export function createQuoteService({ db }) {
   const settingsService = createSettingsService({ db });
+  const discounts = createDiscountService({ db });
 
   async function priceItem(item, index) {
     const product = await products.findVisible(db, item.productId);
@@ -62,7 +64,8 @@ export function createQuoteService({ db }) {
   }
 
   return {
-    async quote(body, now = new Date()) {
+    // userId is the logged-in customer, if any; it decides which promotions they may use.
+    async quote(body, now = new Date(), userId = null) {
       const settings = await settingsService.read();
       const scheduledFor = body.scheduledFor ? new Date(body.scheduledFor) : null;
       if (scheduledFor) {
@@ -76,6 +79,16 @@ export function createQuoteService({ db }) {
       for (const [index, item] of body.items.entries()) items.push(await priceItem(item, index));
       const subtotalCentavos = items.reduce((sum, line) => sum + line.lineTotalCentavos, 0);
 
+      const applied = await discounts.apply({ subtotalCentavos, userId, code: body.promoCode ?? null, now });
+      const discountCentavos = applied?.discountCentavos ?? 0;
+      // A free item becomes an extra line at no charge.
+      if (applied?.freeItem) {
+        items.push({
+          productId: applied.freeItem.id, name: applied.freeItem.name, quantity: 1,
+          unitPriceCentavos: 0, lineTotalCentavos: 0, selections: [], isFree: true,
+        });
+      }
+
       return {
         orderType: body.orderType,
         scheduledFor: scheduledFor?.toISOString() ?? null,
@@ -83,7 +96,9 @@ export function createQuoteService({ db }) {
         requiresReview: scheduledFor !== null,
         items,
         subtotalCentavos,
-        totalCentavos: subtotalCentavos,
+        promotion: applied ? { id: applied.promotion.id, title: applied.promotion.title, offerType: applied.promotion.offer_type } : null,
+        discountCentavos,
+        totalCentavos: subtotalCentavos - discountCentavos,
       };
     },
   };

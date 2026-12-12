@@ -32,6 +32,8 @@ export async function view(conn, orders) {
       })),
     })),
     subtotalCentavos: o.subtotal_centavos,
+    discountCentavos: o.discount_centavos,
+    promotion: o.promotion_id ? { id: o.promotion_id, title: o.promotion_title } : null,
     totalCentavos: o.total_centavos,
     createdAt: o.created_at.toISOString(),
   }));

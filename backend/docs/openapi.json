@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.23.0",
+    "version": "0.25.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -59,6 +59,10 @@
     {
       "name": "Rewards",
       "description": "The rewards catalog. `GET /rewards` is public; `/owner/rewards` needs the `rewards.manage` permission (owner only)."
+    },
+    {
+      "name": "Promotions",
+      "description": "Campaigns and promo codes"
     }
   ],
   "paths": {
@@ -3491,7 +3495,7 @@
         ],
         "summary": "Price a cart and check it can be ordered (public, saves nothing)",
         "operationId": "quoteOrder",
-        "description": "Prices come only from the menu. Refused with 422 and a code: PRODUCT_UNAVAILABLE, CHOICE_UNAVAILABLE, INVALID_SELECTION (details give itemIndex), SHOP_CLOSED, SCHEDULE_TOO_SOON, SCHEDULE_TOO_FAR. Scheduled orders return requiresReview true.",
+        "description": "Prices come only from the menu. Refused with 422 and a code: PRODUCT_UNAVAILABLE, CHOICE_UNAVAILABLE, INVALID_SELECTION (details give itemIndex), SHOP_CLOSED, SCHEDULE_TOO_SOON, SCHEDULE_TOO_FAR. Scheduled orders return requiresReview true. A login is optional; with one, the promotions the customer may use are applied (the best automatic one, or the promo code). One promotion per order. Code problems give 422 PROMO_NOT_FOUND, PROMO_NOT_ACTIVE, PROMO_MIN_PURCHASE or PROMO_NOT_ELIGIBLE, and 401 LOGIN_REQUIRED without a login. A free item is added as a line priced 0 (isFree true).",
         "requestBody": {
           "required": true,
           "content": {
@@ -3560,6 +3564,10 @@
                         }
                       }
                     }
+                  },
+                  "promoCode": {
+                    "type": "string",
+                    "description": "Optional promo code. Needs a login. Only the code is sent; the server works out the discount."
                   }
                 }
               }
@@ -3648,6 +3656,26 @@
                         },
                         "totalCentavos": {
                           "type": "integer"
+                        },
+                        "discountCentavos": {
+                          "type": "integer"
+                        },
+                        "promotion": {
+                          "type": [
+                            "object",
+                            "null"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "title": {
+                              "type": "string"
+                            },
+                            "offerType": {
+                              "type": "string"
+                            }
+                          }
                         }
                       }
                     }
@@ -3659,7 +3687,13 @@
           "422": {
             "description": "The cart cannot be ordered"
           }
-        }
+        },
+        "security": [
+          {},
+          {
+            "bearerAuth": []
+          }
+        ]
       }
     },
     "/orders": {
@@ -3749,6 +3783,10 @@
                     "type": "string",
                     "format": "uuid",
                     "description": "Make a new one per checkout attempt and resend the same one on a retry. The same id never makes a second order."
+                  },
+                  "promoCode": {
+                    "type": "string",
+                    "description": "Optional promo code. Needs a login. Only the code is sent; the server works out the discount."
                   }
                 }
               }
@@ -5301,6 +5339,422 @@
           }
         }
       }
+    },
+    "/promotions": {
+      "get": {
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "Promotions running now (public)",
+        "operationId": "listPromotions",
+        "description": "General promotions only, soonest to end first. Codes are never shown. Nearby offers come with the geofence phase.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/PublicPromotion"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/promotions": {
+      "get": {
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "All promotions (owner)",
+        "operationId": "listAllPromotions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Promotion"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "Create a promotion (owner)",
+        "operationId": "createPromotion",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "imageUrl": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "https link only for now"
+                  },
+                  "offerType": {
+                    "type": "string",
+                    "enum": [
+                      "percentage",
+                      "fixed_amount",
+                      "free_item"
+                    ]
+                  },
+                  "percentOff": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "amountOffCentavos": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1
+                  },
+                  "freeProductId": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "redemptionMethod": {
+                    "type": "string",
+                    "enum": [
+                      "automatic",
+                      "code"
+                    ]
+                  },
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Needed for code promotions; stored in capitals"
+                  },
+                  "minPurchaseCentavos": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "new",
+                      "returning",
+                      "loyal"
+                    ]
+                  },
+                  "loyalMinOrders": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Loyal promotions only: completed orders needed"
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "nearby"
+                    ]
+                  },
+                  "startsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "isActive": {
+                    "type": "boolean",
+                    "description": "false pauses the promotion"
+                  }
+                },
+                "required": [
+                  "title",
+                  "offerType",
+                  "redemptionMethod",
+                  "startsAt",
+                  "endsAt"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Promotion"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PROMO_CODE_TAKEN"
+          },
+          "422": {
+            "description": "INVALID_PROMOTION"
+          }
+        }
+      }
+    },
+    "/owner/promotions/{id}": {
+      "get": {
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "One promotion (owner)",
+        "operationId": "getPromotion",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Promotion"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PROMOTION_NOT_FOUND"
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Promotions"
+        ],
+        "summary": "Change, pause or resume a promotion (owner)",
+        "operationId": "updatePromotion",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "description": "Promotions are never deleted. Pause with isActive false; resume with true.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "title": {
+                    "type": "string"
+                  },
+                  "description": {
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "imageUrl": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "https link only for now"
+                  },
+                  "offerType": {
+                    "type": "string",
+                    "enum": [
+                      "percentage",
+                      "fixed_amount",
+                      "free_item"
+                    ]
+                  },
+                  "percentOff": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 100
+                  },
+                  "amountOffCentavos": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1
+                  },
+                  "freeProductId": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ]
+                  },
+                  "redemptionMethod": {
+                    "type": "string",
+                    "enum": [
+                      "automatic",
+                      "code"
+                    ]
+                  },
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "Needed for code promotions; stored in capitals"
+                  },
+                  "minPurchaseCentavos": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "audience": {
+                    "type": "string",
+                    "enum": [
+                      "all",
+                      "new",
+                      "returning",
+                      "loyal"
+                    ]
+                  },
+                  "loyalMinOrders": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "description": "Loyal promotions only: completed orders needed"
+                  },
+                  "visibility": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "nearby"
+                    ]
+                  },
+                  "startsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "endsAt": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "isActive": {
+                    "type": "boolean",
+                    "description": "false pauses the promotion"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Promotion"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "PROMO_CODE_TAKEN"
+          },
+          "422": {
+            "description": "INVALID_PROMOTION"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6101,6 +6555,23 @@
                 ]
               }
             }
+          },
+          "discountCentavos": {
+            "type": "integer"
+          },
+          "promotion": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "id": {
+                "type": "integer"
+              },
+              "title": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -6229,6 +6700,227 @@
           "qrToken": {
             "type": "string",
             "description": "Only while active. Show it as a QR code."
+          }
+        }
+      },
+      "Promotion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "https link only for now"
+          },
+          "offerType": {
+            "type": "string",
+            "enum": [
+              "percentage",
+              "fixed_amount",
+              "free_item"
+            ]
+          },
+          "percentOff": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 100
+          },
+          "amountOffCentavos": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "freeProductId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "redemptionMethod": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "code"
+            ]
+          },
+          "minPurchaseCentavos": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "all",
+              "new",
+              "returning",
+              "loyal"
+            ]
+          },
+          "loyalMinOrders": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Loyal promotions only: completed orders needed"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "general",
+              "nearby"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "scheduled",
+              "paused",
+              "expired"
+            ]
+          },
+          "code": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PublicPromotion": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "https link only for now"
+          },
+          "offerType": {
+            "type": "string",
+            "enum": [
+              "percentage",
+              "fixed_amount",
+              "free_item"
+            ]
+          },
+          "percentOff": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1,
+            "maximum": 100
+          },
+          "amountOffCentavos": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 1
+          },
+          "freeProductId": {
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
+          "redemptionMethod": {
+            "type": "string",
+            "enum": [
+              "automatic",
+              "code"
+            ]
+          },
+          "minPurchaseCentavos": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "audience": {
+            "type": "string",
+            "enum": [
+              "all",
+              "new",
+              "returning",
+              "loyal"
+            ]
+          },
+          "loyalMinOrders": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Loyal promotions only: completed orders needed"
+          },
+          "visibility": {
+            "type": "string",
+            "enum": [
+              "general",
+              "nearby"
+            ]
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "type": "string"
+          },
+          "requiresCode": {
+            "type": "boolean"
+          },
+          "secondsRemaining": {
+            "type": "integer"
+          },
+          "endingSoon": {
+            "type": "boolean",
+            "description": "true in the last 24 hours, for the countdown"
           }
         }
       }
