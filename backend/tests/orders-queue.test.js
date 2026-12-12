@@ -23,6 +23,7 @@ async function loginAs(role, email = `${role}@example.com`) {
 let latte;
 async function clean() {
   await db('audit_logs').del();
+  await db('points_transactions').del();
   await db('payments').del();
   await db('order_time_proposals').del();
   await db('order_status_history').del();

@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { awardIfEligible } from '../loyalty/points.service.js';
 
 // An order has to be reviewed (Confirmed or later) before money is taken for it.
 const PAYABLE = ['confirmed', 'preparing', 'ready_for_pickup', 'completed'];
@@ -20,6 +21,7 @@ export function createCashService({ db }) {
           order_id: orderId, method: 'cash', status: 'paid', amount_centavos: order.total_centavos, verified_by: actor.id, paid_at: now,
         });
         await trx('orders').where({ id: orderId }).update({ payment_status: 'paid' });
+        await awardIfEligible(trx, orderId);
         await recordAudit(trx, {
           actor, action: 'payment.cash_verified', entityType: 'order', entityId: orderId,
           metadata: { paymentId: id, amountCentavos: order.total_centavos }, ...client,

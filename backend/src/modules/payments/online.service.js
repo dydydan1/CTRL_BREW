@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { awardIfEligible } from '../loyalty/points.service.js';
 
 // Online payment opens once the shop has confirmed the order (DAN's decision).
 const PAYABLE = ['confirmed', 'preparing', 'ready_for_pickup'];
@@ -87,6 +88,7 @@ export function createOnlineService({ db, xendit }) {
 
         if (order.payment_status === 'unpaid') {
           await trx('orders').where({ id: order.id }).update({ payment_status: 'paid' });
+          await awardIfEligible(trx, order.id);
           await recordAudit(trx, { actor: SYSTEM, action: 'payment.online_paid', entityType: 'order', entityId: order.id, metadata: { paymentId: payment.id } });
         } else {
           // Paid twice (for example cash was taken while the customer paid online): flag it for a refund.
