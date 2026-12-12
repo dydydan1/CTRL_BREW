@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { paymentNotCompleted, paymentPaid } from '../notifications/events.js';
 import { awardIfEligible } from '../loyalty/points.service.js';
 
 // Online payment opens once the shop has confirmed the order (DAN's decision).
@@ -84,10 +85,15 @@ export function createOnlineService({ db, xendit }) {
           provider_payment_id: data.payment_id ?? real.latestPaymentId,
           failure_code: outcome === 'paid' ? null : (data.failure_code ?? real.failureCode),
         });
-        if (changed === 0 || outcome !== 'paid') return;
+        if (changed === 0) return;
+        if (outcome !== 'paid') {
+          await paymentNotCompleted(trx, order.id, payment.id);
+          return;
+        }
 
         if (order.payment_status === 'unpaid') {
           await trx('orders').where({ id: order.id }).update({ payment_status: 'paid' });
+          await paymentPaid(trx, order.id, payment.id);
           await awardIfEligible(trx, order.id);
           await recordAudit(trx, { actor: SYSTEM, action: 'payment.online_paid', entityType: 'order', entityId: order.id, metadata: { paymentId: payment.id } });
         } else {

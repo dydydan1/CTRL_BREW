@@ -1,3 +1,4 @@
+import { timeProposed } from '../notifications/events.js';
 import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { checkScheduledTime } from '../settings/schedule.js';
@@ -32,7 +33,8 @@ export function createProposalsService({ db }) {
         }
         await requireValidTime(trx, when, now);
         await trx('order_time_proposals').where({ order_id: orderId, status: 'open' }).update({ status: 'superseded', responded_at: now });
-        await trx('order_time_proposals').insert({ order_id: orderId, proposed_for: when, note: note ?? null, proposed_by: actor.id });
+        const [proposalId] = await trx('order_time_proposals').insert({ order_id: orderId, proposed_for: when, note: note ?? null, proposed_by: actor.id });
+        await timeProposed(trx, orderId, proposalId, when);
         await recordAudit(trx, {
           actor, action: 'order.time_proposed', entityType: 'order', entityId: orderId, metadata: { proposedFor, note }, ...client,
         });

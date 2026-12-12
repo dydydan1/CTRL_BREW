@@ -1,4 +1,5 @@
 import { isInsideGeofence } from '../../utils/geo.js';
+import { geofenceOffer } from '../notifications/events.js';
 import { createDiscountService } from '../promotions/discount.service.js';
 import { localDate, isOpenAt } from '../settings/schedule.js';
 import { createSettingsService } from '../settings/settings.service.js';
@@ -39,7 +40,10 @@ export function createGeofenceService({ db }) {
       // 7. One per customer per business day. The unique key decides even if two reports arrive together.
       const day = localDate(now, settings.timezone);
       try {
-        await db('geofence_notifications').insert({ user_id: user.id, local_date: day, promotion_id: promotion.id });
+        await db.transaction(async (trx) => {
+          await trx('geofence_notifications').insert({ user_id: user.id, local_date: day, promotion_id: promotion.id });
+          await geofenceOffer(trx, user.id, day, promotion);
+        });
       } catch (error) {
         if (error.code === 'ER_DUP_ENTRY') return no('ALREADY_NOTIFIED_TODAY');
         throw error;

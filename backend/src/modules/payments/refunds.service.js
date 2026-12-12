@@ -1,3 +1,4 @@
+import { refundFailed, refundSucceeded } from '../notifications/events.js';
 import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
 
@@ -35,6 +36,7 @@ export function createRefundsService({ db, xendit }) {
       payment_status: Number(total) >= payment.amount_centavos ? 'refunded' : 'partially_refunded',
     });
     await audit(trx, actor, 'refund.refunded', refund.id, { amountCentavos: refund.amount_centavos }, client);
+    await refundSucceeded(trx, refund);
   }
 
   return {
@@ -101,6 +103,7 @@ export function createRefundsService({ db, xendit }) {
         else if (result.status === 'FAILED') {
           await trx('refunds').where({ id, status: 'processing' }).update({ status: 'failed', failure_code: result.failureCode });
           await audit(trx, actor, 'refund.failed', id, { failureCode: result.failureCode }, client);
+          await refundFailed(trx, current);
         } else await audit(trx, actor, 'refund.processing', id, { providerRefundId: result.refundId }, client);
       });
       return this.get(id);
@@ -131,6 +134,7 @@ export function createRefundsService({ db, xendit }) {
         else if (body.event === 'refund.failed') {
           await trx('refunds').where({ id: row.id }).update({ status: 'failed', failure_code: data.failure_code ?? null });
           await audit(trx, SYSTEM, 'refund.failed', row.id, { failureCode: data.failure_code }, {});
+          await refundFailed(trx, row);
         }
       });
       return { handled: true };

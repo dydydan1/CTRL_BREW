@@ -1,3 +1,5 @@
+import { pointsEarned } from '../notifications/events.js';
+
 export const POINTS_PER_ORDER = 5;
 
 // Paid, or partly refunded. A fully refunded order earns nothing.
@@ -13,6 +15,7 @@ export async function awardIfEligible(trx, orderId) {
   await trx('points_transactions').insert({
     user_id: order.user_id, type: 'earn', points: POINTS_PER_ORDER, order_id: orderId, note: `Order ${order.order_number}`,
   });
+  await pointsEarned(trx, orderId, POINTS_PER_ORDER);
   return true;
 }
 

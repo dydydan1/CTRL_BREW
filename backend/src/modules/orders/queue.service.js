@@ -1,6 +1,7 @@
 import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { awardIfEligible } from '../loyalty/points.service.js';
+import { orderStatusChanged } from '../notifications/events.js';
 import { view } from './orders.view.js';
 
 const ACTIVE = ['pending', 'confirmed', 'preparing', 'ready_for_pickup'];
@@ -57,6 +58,7 @@ export function createQueueService({ db }) {
         await trx('order_status_history').insert({
           order_id: id, from_status: expectedStatus, to_status: status, actor_user_id: actor.id, actor_role: actor.role, note: note ?? null,
         });
+        await orderStatusChanged(trx, id, status, note);
         if (status === 'completed') await awardIfEligible(trx, id);
         await recordAudit(trx, {
           actor, action: 'order.status_change', entityType: 'order', entityId: id, metadata: { from: expectedStatus, to: status, note }, ...client,

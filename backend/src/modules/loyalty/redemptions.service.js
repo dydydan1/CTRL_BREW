@@ -1,3 +1,4 @@
+import { rewardRedeemed } from '../notifications/events.js';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { env } from '../../config/env.js';
 import { AppError } from '../../utils/AppError.js';
@@ -102,6 +103,7 @@ export function createRedemptionsService({ db }) {
           actor, action: 'reward.redeemed', entityType: 'reward_redemption', entityId: id,
           metadata: { rewardId: row.reward_id, points: row.points, userId: row.user_id }, ...client,
         });
+        await rewardRedeemed(trx, row.user_id, id, reward.name, row.points);
         return { redemptionId: id, rewardName: reward.name, customerName: customer.full_name, points: row.points, redeemedAt: now.toISOString() };
       });
     },

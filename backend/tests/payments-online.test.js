@@ -172,6 +172,7 @@ describe('Xendit webhook', () => {
     expect(row.paid_at).not.toBeNull();
     expect((await db('orders').where({ id: order.id }).first()).payment_status).toBe('paid');
     expect(await db('audit_logs').where({ action: 'payment.online_paid' })).toHaveLength(1);
+    expect((await db('notifications').where({ category: 'payments' })).map((n) => n.title)).toEqual(['Payment received']);
   });
 
   it('does not trust the webhook body: if Xendit says it is not paid, nothing changes', async () => {
@@ -191,6 +192,7 @@ describe('Xendit webhook', () => {
     expect(results.every((r) => r.status === 200)).toBe(true);
     expect(await db('audit_logs').where({ action: 'payment.online_paid' })).toHaveLength(1);
     expect(await db('payments').where({ status: 'paid' })).toHaveLength(1);
+    expect(await db('notifications').where({ category: 'payments' })).toHaveLength(1);
   });
 
   it('records a failed or expired payment and leaves the order unpaid so the customer can retry', async () => {
@@ -200,6 +202,7 @@ describe('Xendit webhook', () => {
     await webhook({ event: 'payment.failure', data: { reference_id: `pay-${started.body.data.paymentId}`, failure_code: 'INSUFFICIENT_BALANCE' } });
     expect(await db('payments').first()).toMatchObject({ status: 'failed', failure_code: 'INSUFFICIENT_BALANCE' });
     expect((await db('orders').where({ id: order.id }).first()).payment_status).toBe('unpaid');
+    expect((await db('notifications').where({ category: 'payments' })).map((n) => n.title)).toEqual(['Payment not completed']);
     expect((await pay(customer, order.id)).status).toBe(201);
 
     fake.state.status = 'EXPIRED';
