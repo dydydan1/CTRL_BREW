@@ -7,6 +7,7 @@ import { createBusinessRoutes, createSettingsRoutes } from './modules/settings/s
 import { createOrdersRoutes, createQueueRoutes } from './modules/orders/orders.routes.js';
 import { createPaymentsRoutes } from './modules/payments/payments.routes.js';
 import { createLoyaltyRoutes, createRedemptionScanRoutes, createRewardsAdminRoutes, createRewardsMenuRoutes } from './modules/loyalty/loyalty.routes.js';
+import { createCustomersAdminRoutes } from './modules/customers/customers.routes.js';
 import { createNotificationsRoutes } from './modules/notifications/notifications.routes.js';
 import { createGeofenceRoutes } from './modules/geofence/geofence.routes.js';
 import { createPromotionsAdminRoutes, createPromotionsMenuRoutes } from './modules/promotions/promotions.routes.js';
@@ -23,6 +24,7 @@ export function createApiRouter(dependencies) {
   router.use('/owner/rewards', createRewardsAdminRoutes(dependencies));
   router.use('/promotions', createPromotionsMenuRoutes(dependencies));
   router.use('/owner/promotions', createPromotionsAdminRoutes(dependencies));
+  router.use('/owner/customers', createCustomersAdminRoutes(dependencies));
   router.use('/notifications', createNotificationsRoutes(dependencies));
   router.use('/geofence', createGeofenceRoutes(dependencies));
   router.use('/redemptions', createRedemptionScanRoutes(dependencies));

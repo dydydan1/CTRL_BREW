@@ -112,3 +112,18 @@ describe('changing operating hours', () => {
     expect(res.body.data.hours[1].openTime).toBe('08:00');
   });
 });
+
+describe('changing the business timezone', () => {
+  it('is owner only, validated, and shows up in the public business info', async () => {
+    const owner = await loginAs('owner');
+    const staff = await loginAs('staff');
+    expect((await request(app).patch('/api/v1/settings').set(staff).send({ timezone: 'Asia/Tokyo' })).status).toBe(403);
+    expect((await request(app).patch('/api/v1/settings').set(owner).send({ timezone: 'Not/AZone' })).status).toBe(400);
+
+    const nearlyAllDay = [0, 1, 2, 3, 4, 5, 6].map((weekday) => ({ weekday, isOpen: true, openTime: '00:00', closeTime: '23:59' }));
+    await request(app).put('/api/v1/settings/hours').set(owner).send({ days: nearlyAllDay });
+    expect((await request(app).patch('/api/v1/settings').set(owner).send({ timezone: 'Asia/Tokyo' })).body.data.timezone).toBe('Asia/Tokyo');
+    expect((await request(app).get('/api/v1/business')).body.data.timezone).toBe('Asia/Tokyo');
+    expect(await db('audit_logs').where({ action: 'settings.update' })).toHaveLength(1);
+  });
+});

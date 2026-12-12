@@ -57,3 +57,39 @@ describe('checkScheduledTime', () => {
     expect(checkScheduledTime(settings, manila('2026-12-19', '12:00'), now).code).toBe('SHOP_CLOSED');
   });
 });
+
+describe('business timezone', () => {
+  const at = (iso) => new Date(iso);
+
+  it('uses the local weekday, which can differ from the UTC weekday', () => {
+    // Sunday 17:00 UTC is already Monday 01:00 in Manila.
+    expect(localTime(at('2026-12-13T17:00:00Z'), 'Asia/Manila')).toEqual({ weekday: 1, minutes: 60 });
+    expect(localTime(at('2026-12-13T17:00:00Z'), 'UTC')).toEqual({ weekday: 0, minutes: 17 * 60 });
+  });
+
+  it('moves the opening hours with the timezone instead of the server clock', () => {
+    const tokyo = { ...settings, timezone: 'Asia/Tokyo' }; // UTC+9, one hour ahead of Manila
+    const instant = manila('2026-12-14', '07:30'); // 08:30 in Tokyo
+    expect(isOpenAt(settings, instant)).toBe(false);
+    expect(isOpenAt(tokyo, instant)).toBe(true);
+    const newYork = { ...settings, timezone: 'America/New_York' }; // UTC-5 in December
+    expect(isOpenAt(newYork, new Date('2026-12-14T13:00:00Z'))).toBe(true); // 08:00 in New York
+    expect(isOpenAt(newYork, new Date('2026-12-14T12:59:00Z'))).toBe(false);
+  });
+
+  it('checks the overnight window and the lead time in the business timezone', () => {
+    // Friday 22:00 in Manila is Friday 14:00 UTC; the Friday window runs to 02:00 Saturday Manila time.
+    expect(isOpenAt(settings, at('2026-12-18T14:00:00Z'))).toBe(true);
+    expect(isOpenAt(settings, at('2026-12-18T17:59:00Z'))).toBe(true); // 01:59 Saturday, Manila
+    expect(isOpenAt(settings, at('2026-12-18T18:00:00Z'))).toBe(false); // 02:00 Saturday, Manila
+    const now = at('2026-12-18T13:00:00Z');
+    expect(checkScheduledTime(settings, at('2026-12-18T17:30:00Z'), now)).toBeNull();
+    expect(checkScheduledTime(settings, at('2026-12-18T18:30:00Z'), now).code).toBe('SHOP_CLOSED');
+  });
+
+  it('handles a window that closes exactly at midnight', () => {
+    const lateShop = { ...settings, hours: settings.hours.map((h) => (h.weekday === 1 ? day(1, true, '18:00', '00:00') : h)) };
+    expect(isOpenAt(lateShop, manila('2026-12-14', '23:59'))).toBe(true);
+    expect(isOpenAt(lateShop, manila('2026-12-15', '00:00'))).toBe(false);
+  });
+});
