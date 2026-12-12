@@ -220,3 +220,32 @@ describe('checkout with a promotion', () => {
     expect(await db('promotion_usages')).toHaveLength(0);
   });
 });
+
+describe('campaign performance', () => {
+  it('reports orders, discounts and revenue per promotion, apart from cancelled orders', async () => {
+    const owner = await loginAs('owner');
+    const one = await loginAs('customer', 'one@example.com');
+    const two = await loginAs('customer', 'two@example.com');
+    const id = await promo(); // 10% of 24000 = 2400 per order
+    const unused = await promo({ title: 'Unused', redemption_method: 'code', code: 'NOBODY' });
+    await checkout(one.headers);
+    await checkout(one.headers);
+    const third = (await checkout(two.headers)).body.data;
+    await db('orders').where({ id: third.id }).update({ status: 'cancelled' });
+
+    const res = await request(app).get(`/api/v1/owner/promotions/${id}/performance`).set(owner.headers);
+    expect(res.body.data).toEqual({
+      promotionId: id, title: 'Promo', ordersCount: 2, uniqueCustomers: 1, cancelledOrRejectedCount: 1,
+      grossSalesCentavos: 48000, discountCentavos: 4800, netRevenueCentavos: 43200,
+    });
+    const all = (await request(app).get('/api/v1/owner/promotions/performance').set(owner.headers)).body.data;
+    expect(all.find((p) => p.promotionId === unused)).toMatchObject({ ordersCount: 0, discountCentavos: 0 });
+    expect((await request(app).get('/api/v1/owner/promotions/99999/performance').set(owner.headers)).status).toBe(404);
+  });
+
+  it('is for the owner only', async () => {
+    expect((await request(app).get('/api/v1/owner/promotions/performance')).status).toBe(401);
+    const staff = await loginAs('staff');
+    expect((await request(app).get('/api/v1/owner/promotions/performance').set(staff.headers)).status).toBe(403);
+  });
+});
