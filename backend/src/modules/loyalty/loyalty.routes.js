@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { authenticate, requirePermission, requireRole } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { createPointsService } from './points.service.js';
+import { createRedemptionsService } from './redemptions.service.js';
 import { createRewardsService } from './rewards.service.js';
 import { createRewardSchema, idParams, updateRewardSchema } from './rewards.schemas.js';
 
@@ -13,9 +14,13 @@ const historySchema = {
   }),
 };
 
+const createRedemptionSchema = { body: z.strictObject({ rewardId: z.number().int().positive() }) };
+const scanSchema = { body: z.strictObject({ token: z.string().min(1).max(200) }) };
+
 // Customers can only read their points. Nothing here changes a balance.
 export function createLoyaltyRoutes({ db }) {
   const points = createPointsService({ db });
+  const redemptions = createRedemptionsService({ db });
   const router = Router();
   router.use(authenticate(db), requireRole('customer'));
 
@@ -24,6 +29,29 @@ export function createLoyaltyRoutes({ db }) {
     res.json({ data: await points.history(req.user.id, req.validated.query) });
   });
 
+  // Choosing a reward gives a QR code to show at the counter. Points are spent only when staff scan it.
+  router.post('/redemptions', validate(createRedemptionSchema), async (req, res) => {
+    res.status(201).json({ data: await redemptions.create(req.user, req.validated.body.rewardId) });
+  });
+  router.get('/redemptions', async (req, res) => res.json({ data: await redemptions.listMine(req.user) }));
+  router.get('/redemptions/:id', validate({ params: idParams }), async (req, res) => {
+    res.json({ data: await redemptions.getMine(req.user, req.validated.params.id) });
+  });
+  router.post('/redemptions/:id/cancel', validate({ params: idParams }), async (req, res) => {
+    res.json({ data: await redemptions.cancel(req.user, req.validated.params.id) });
+  });
+
+  return router;
+}
+
+// Staff scan the customer's QR code (rewards.redeem: staff and owner).
+export function createRedemptionScanRoutes({ db }) {
+  const redemptions = createRedemptionsService({ db });
+  const router = Router();
+  router.use(authenticate(db), requirePermission(db, 'rewards.redeem'));
+  router.post('/scan', validate(scanSchema), async (req, res) => {
+    res.json({ data: await redemptions.scan(req.user, req.validated.body.token, { ipAddress: req.ip, requestId: req.id }) });
+  });
   return router;
 }
 

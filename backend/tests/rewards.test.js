@@ -21,6 +21,7 @@ async function loginAs(role) {
 
 async function clean() {
   await db('audit_logs').del();
+  await db('reward_redemptions').del();
   await db('rewards').del();
   await db('refresh_tokens').del();
   await db('users').del();

@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.22.0",
+    "version": "0.23.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -5064,6 +5064,243 @@
           }
         }
       }
+    },
+    "/loyalty/redemptions": {
+      "post": {
+        "tags": [
+          "Loyalty"
+        ],
+        "summary": "Choose a reward and get a QR code (customer)",
+        "operationId": "createRedemption",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "The code is valid for 24 hours. Points are held, not spent, until staff scan it; held points cannot be used for another reward. Errors: 409 REWARD_UNAVAILABLE, 409 NOT_ENOUGH_POINTS.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "rewardId"
+                ],
+                "properties": {
+                  "rewardId": {
+                    "type": "integer"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Redemption with qrToken",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Redemption"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Loyalty"
+        ],
+        "summary": "My redemptions, newest first (customer)",
+        "operationId": "listMyRedemptions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Redemptions",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Redemption"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/loyalty/redemptions/{id}": {
+      "get": {
+        "tags": [
+          "Loyalty"
+        ],
+        "summary": "One of my redemptions (customer)",
+        "operationId": "getMyRedemption",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Redemption",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Redemption"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found, or not mine"
+          }
+        }
+      }
+    },
+    "/loyalty/redemptions/{id}/cancel": {
+      "post": {
+        "tags": [
+          "Loyalty"
+        ],
+        "summary": "Cancel an unused code and free its points (customer)",
+        "operationId": "cancelRedemption",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cancelled",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Redemption"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "REDEMPTION_NOT_ACTIVE"
+          }
+        }
+      }
+    },
+    "/redemptions/scan": {
+      "post": {
+        "tags": [
+          "Loyalty"
+        ],
+        "summary": "Staff scan a reward QR code",
+        "operationId": "scanRedemption",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Needs `rewards.redeem` (staff and owner). Marks the code used and deducts the points in one step. Errors: 404 REDEMPTION_CODE_INVALID, 409 REDEMPTION_ALREADY_USED, REDEMPTION_EXPIRED, REDEMPTION_CANCELLED, NOT_ENOUGH_POINTS.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "token"
+                ],
+                "properties": {
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Redeemed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "redemptionId": {
+                          "type": "integer"
+                        },
+                        "rewardName": {
+                          "type": "string"
+                        },
+                        "customerName": {
+                          "type": "string"
+                        },
+                        "points": {
+                          "type": "integer"
+                        },
+                        "redeemedAt": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5950,6 +6187,48 @@
           "isAvailable": {
             "type": "boolean",
             "description": "Owner views only."
+          }
+        }
+      },
+      "Redemption": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "rewardId": {
+            "type": "integer"
+          },
+          "rewardName": {
+            "type": "string"
+          },
+          "points": {
+            "type": "integer"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "redeemed",
+              "expired",
+              "cancelled"
+            ]
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "redeemedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "qrToken": {
+            "type": "string",
+            "description": "Only while active. Show it as a QR code."
           }
         }
       }

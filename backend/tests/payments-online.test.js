@@ -45,6 +45,7 @@ async function loginAs(role, email = `${role}@example.com`) {
 let latte;
 async function clean() {
   await db('audit_logs').del();
+  await db('reward_redemptions').del();
   await db('points_transactions').del();
   await db('payments').del();
   await db('order_time_proposals').del();

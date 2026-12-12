@@ -159,6 +159,7 @@ erDiagram
 | `20261212000015_create_refunds` | `refunds` | Statuses `pending_refund`, `processing`, `refunded`, `failed`. Online refunds become `refunded` only after Xendit confirms; cash refunds when the owner confirms the cash was handed back. Keeps who requested and who processed it, and Xendit's refund id. |
 | `20261212000016_create_points_transactions` | `points_transactions` | The points ledger. Balance is the sum of a customer's rows; rows are never edited. `(order_id, type)` is unique, so an order can earn points only once. |
 | `20261212000017_create_rewards` | `rewards` | Name, description, image link, required points, `is_available`. Never deleted, because redemptions will point at them. |
+| `20261212000018_create_reward_redemptions` | `reward_redemptions` | A confirmed reward choice: points (copied), status `active`, `redeemed`, `expired` or `cancelled`, expiry (24 hours), who scanned it and the points transaction. The QR token is not stored; it is signed from the id with a server secret. |
 
 ## Commands (run in `backend/`)
 
