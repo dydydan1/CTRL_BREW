@@ -164,6 +164,8 @@ erDiagram
 | `20261212000020_add_order_promotions` | `orders` (3 columns), `promotion_usages` | Orders get `discount_centavos`, `promotion_id` and a copied `promotion_title`. `promotion_usages` has one row per order that used a promotion, with the discount and the customer. |
 | `20261212000021_add_shop_location` | `business_settings` (3 columns) | `latitude`, `longitude` (empty until the owner sets them) and `geofence_radius_meters` (200 to start with). |
 | `20261212000022_create_geofence_notifications` | `geofence_notifications` | One row per customer per Philippine day (unique), with the offer to notify and a `pending` status for Phase 9 to send. Holds no position. |
+| `20261212000023_create_notifications` | `notification_preferences`, `push_tokens`, `notifications` | Per-customer switches for six categories (no row = all on), Expo push tokens (one token, one customer), and the notification records with a `dedupe_key` (unique per customer) and a `push_status` that the push sender uses. |
+| `20261212000024_create_push_tickets` | `push_tickets`, `notifications` (1 column) | What Expo answered for each push (ticket id), checked once about 15 minutes later to find phones that can no longer be reached; and `push_attempts` so a push is given up on after five failed tries. |
 
 ## Commands (run in `backend/`)
 

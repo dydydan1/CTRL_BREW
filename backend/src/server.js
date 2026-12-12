@@ -2,8 +2,12 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { db } from './config/database.js';
 import { createApp } from './app.js';
+import { createExpoPushFromEnv } from './services/expoPush.js';
+import { startPushWorker } from './services/pushWorker.js';
 
 const app = createApp({ db });
+
+const stopPushWorker = env.PUSH_WORKER_ENABLED ? startPushWorker({ db, expo: createExpoPushFromEnv() }) : () => {};
 
 const server = app.listen(env.PORT, () => {
   logger.info(`API listening on port ${env.PORT} (${env.NODE_ENV})`);
@@ -11,6 +15,7 @@ const server = app.listen(env.PORT, () => {
 
 function shutdown(signal) {
   logger.info(`${signal} received, shutting down`);
+  stopPushWorker();
   server.close(async () => {
     await db.destroy();
     process.exit(0);

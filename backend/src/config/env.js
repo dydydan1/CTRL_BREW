@@ -56,6 +56,12 @@ const envSchema = z.object({
   // Where Xendit sends the customer back to after paying. Set by the app (a deep link or web page).
   PAYMENT_SUCCESS_URL: optionalText(),
   PAYMENT_FAILURE_URL: optionalText(),
+
+  // Expo push. No key is needed unless "enhanced push security" is turned on in the Expo dashboard; then put its access token here.
+  EXPO_ACCESS_TOKEN: optionalText(),
+  EXPO_PUSH_URL: z.string().default('https://exp.host'),
+  // Set to false to stop this server from sending pushes (for example on a second copy of the server).
+  PUSH_WORKER_ENABLED: z.enum(['true', 'false']).default('true').transform((value) => value === 'true'),
 });
 
 const parsed = envSchema.safeParse(process.env);
