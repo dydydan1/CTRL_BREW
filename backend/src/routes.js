@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { createHealthRoutes } from './modules/health/health.routes.js';
 import { createAuthRoutes } from './modules/auth/auth.routes.js';
 import { createUsersRoutes } from './modules/users/users.routes.js';
+import { createCatalogRoutes, createMenuRoutes } from './modules/catalog/catalog.routes.js';
 
 // Every versioned endpoint is mounted here, under /api/v1.
 export function createApiRouter(dependencies) {
@@ -9,5 +10,7 @@ export function createApiRouter(dependencies) {
   router.use('/health', createHealthRoutes(dependencies));
   router.use('/auth', createAuthRoutes(dependencies));
   router.use('/users', createUsersRoutes(dependencies));
+  router.use('/menu', createMenuRoutes(dependencies));
+  router.use('/catalog', createCatalogRoutes(dependencies));
   return router;
 }

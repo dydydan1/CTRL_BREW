@@ -10,7 +10,7 @@ MySQL 8.4, InnoDB, `utf8mb4`. Schema changes are made only through Knex migratio
 - Secrets are stored only as hashes: `password_hash` (Argon2id, Phase 2), `token_hash` and `code_hash` (SHA-256).
 - Users are never hard-deleted. Account deletion anonymises personal fields (Phase 2), so financial and audit records keep their references.
 
-## Tables so far (Phases 1 and 2)
+## Tables so far (Phases 1 to 3)
 
 ```mermaid
 erDiagram
@@ -97,6 +97,12 @@ erDiagram
     varchar entity_id
     json metadata
   }
+  categories {
+    bigint id PK
+    varchar name UK
+    int sort_order
+    bool is_active
+  }
 ```
 
 | Migration | Creates | Notes |
@@ -106,6 +112,7 @@ erDiagram
 | `20261208000003_create_auth_support_tables` | `refresh_tokens`, `verification_codes`, `account_deletion_requests`, `push_devices` | Tokens and codes are stored hashed. |
 | `20261208000004_create_audit_logs` | `audit_logs` | Append-only by convention: the code only inserts. |
 | `20261208000005_add_deactivated_by_to_users` | adds `users.deactivated_by` (customer, owner) | A customer's own deactivation is undone by logging in; an owner's is not. |
+| `20261212000006_create_categories` | `categories` | Name unique and case-insensitive. Inactive categories are hidden from the public menu. Products, options and choices follow in later Phase 3 migrations. |
 
 ## Commands (run in `backend/`)
 
