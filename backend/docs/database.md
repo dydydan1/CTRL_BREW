@@ -150,6 +150,7 @@ erDiagram
 | `20261212000006_create_categories` | `categories` | Name unique and case-insensitive. Inactive categories are hidden from the public menu. Products, options and choices follow in later Phase 3 migrations. |
 | `20261212000007_create_products` | `products` | Price in integer centavos. `archived_at` is a soft delete so old orders keep their product. `is_available` is switched by hand. Option groups and choices follow in the next Phase 3 migration. |
 | `20261212000008_create_option_groups` | `option_groups`, `option_choices`, `product_option_groups` | Reusable groups (Size, Sugar level, Milk, Add-ons) with choices and an extra charge per choice in centavos (never negative). A choice name is unique within its group. A product lists its groups in order. Groups and choices are never deleted; a choice is switched off with `is_available`. |
+| `20261212000009_add_catalog_availability_permission` | adds permission `catalog.availability` | Granted to Owner and Staff so staff can mark products and choices sold out, and nothing else in the catalog. |
 
 ## Commands (run in `backend/`)
 

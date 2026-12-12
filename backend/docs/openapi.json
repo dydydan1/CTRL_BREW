@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.10.0",
+    "version": "0.11.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -31,6 +31,10 @@
     {
       "name": "Catalog",
       "description": "Owner tools for categories, products and options. Needs a bearer token and the `catalog.manage` permission (owner only)."
+    },
+    {
+      "name": "Availability",
+      "description": "The sold-out switch. Needs a bearer token and the `catalog.availability` permission, which owner and staff both have."
     }
   ],
   "paths": {
@@ -2903,6 +2907,341 @@
           },
           "409": {
             "description": "`PRODUCT_ARCHIVED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/availability": {
+      "get": {
+        "tags": [
+          "Availability"
+        ],
+        "summary": "List the sold-out switches (owner or staff)",
+        "operationId": "listAvailability",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Every non-archived product and every option choice with its current switch, for a quick sold-out screen.",
+        "responses": {
+          "200": {
+            "description": "Switches",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "products",
+                        "optionChoices"
+                      ],
+                      "properties": {
+                        "products": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "categoryId",
+                              "categoryName",
+                              "isAvailable"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "categoryId": {
+                                "type": "integer"
+                              },
+                              "categoryName": {
+                                "type": "string"
+                              },
+                              "isAvailable": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        },
+                        "optionChoices": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "required": [
+                              "id",
+                              "name",
+                              "optionGroupId",
+                              "optionGroupName",
+                              "isAvailable"
+                            ],
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "optionGroupId": {
+                                "type": "integer"
+                              },
+                              "optionGroupName": {
+                                "type": "string"
+                              },
+                              "isAvailable": {
+                                "type": "boolean"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/catalog/products/{id}/availability": {
+      "put": {
+        "tags": [
+          "Availability"
+        ],
+        "summary": "Mark a product available or sold out (owner or staff)",
+        "operationId": "setProductAvailability",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Sets the value, so repeating a request is safe and logs nothing new. Only `isAvailable` can be sent: staff cannot change prices or anything else here. Archived products cannot be switched.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "isAvailable"
+                ],
+                "properties": {
+                  "isAvailable": {
+                    "type": "boolean",
+                    "description": "false marks it sold out: still shown on the menu, but it cannot be ordered."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Switch set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "product"
+                      ],
+                      "properties": {
+                        "product": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name",
+                            "isAvailable"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "isAvailable": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "`PRODUCT_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`PRODUCT_ARCHIVED`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/option-choices/{id}/availability": {
+      "put": {
+        "tags": [
+          "Availability"
+        ],
+        "summary": "Mark an option choice available or sold out (owner or staff)",
+        "operationId": "setChoiceAvailability",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Same rules as the product switch. A sold-out choice stays on the product with `isAvailable: false`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "isAvailable"
+                ],
+                "properties": {
+                  "isAvailable": {
+                    "type": "boolean",
+                    "description": "false marks it sold out: still shown on the menu, but it cannot be ordered."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Switch set",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "choice"
+                      ],
+                      "properties": {
+                        "choice": {
+                          "type": "object",
+                          "required": [
+                            "id",
+                            "name",
+                            "isAvailable"
+                          ],
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "name": {
+                              "type": "string"
+                            },
+                            "isAvailable": {
+                              "type": "boolean"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "`CHOICE_NOT_FOUND`",
             "content": {
               "application/json": {
                 "schema": {

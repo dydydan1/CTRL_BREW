@@ -43,7 +43,7 @@ describe('roles and permissions', () => {
     const all = await db('permissions').pluck('code');
     expect((await permissionsFor('owner')).sort()).toEqual(all.sort());
     expect((await permissionsFor('staff')).sort())
-      .toEqual(['orders.process', 'payments.verify_cash', 'rewards.redeem', 'settings.view']);
+      .toEqual(['catalog.availability', 'orders.process', 'payments.verify_cash', 'rewards.redeem', 'settings.view']);
     expect(await permissionsFor('customer')).toEqual([]);
   });
 });

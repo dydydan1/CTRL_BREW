@@ -4,6 +4,9 @@ import { validate } from '../../middleware/validate.js';
 import { createCategoriesService } from './categories.service.js';
 import { createCategoriesController } from './categories.controller.js';
 import { createCategorySchema, updateCategorySchema } from './categories.schemas.js';
+import { createAvailabilityService } from './availability.service.js';
+import { createAvailabilityController } from './availability.controller.js';
+import { setAvailabilitySchema } from './availability.schemas.js';
 import { createOptionsService } from './options.service.js';
 import { createOptionsController } from './options.controller.js';
 import {
@@ -54,6 +57,20 @@ export function createCatalogRoutes({ db }) {
   router.patch('/option-groups/:id', validate(updateGroupSchema), options.updateGroup);
   router.post('/option-groups/:id/choices', validate(createChoiceSchema), options.createChoice);
   router.patch('/option-choices/:id', validate(updateChoiceSchema), options.updateChoice);
+
+  return router;
+}
+
+// The sold-out switch. Staff may use it too (catalog.availability), but nothing else in /catalog.
+// Mount this router before createCatalogRoutes; it guards each route itself so other paths fall through.
+export function createAvailabilityRoutes({ db }) {
+  const router = Router();
+  const availability = createAvailabilityController(createAvailabilityService({ db }));
+  const guard = [authenticate(db), requirePermission(db, 'catalog.availability')];
+
+  router.get('/availability', guard, availability.list);
+  router.put('/products/:id/availability', guard, validate(setAvailabilitySchema), availability.setProduct);
+  router.put('/option-choices/:id/availability', guard, validate(setAvailabilitySchema), availability.setChoice);
 
   return router;
 }

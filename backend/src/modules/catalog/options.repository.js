@@ -52,3 +52,10 @@ export async function replaceProductGroups(trx, productId, groupIds) {
     );
   }
 }
+
+export function listAllChoices(db) {
+  return db('option_choices as c')
+    .join('option_groups as g', 'g.id', 'c.option_group_id')
+    .orderBy([{ column: 'g.name' }, { column: 'g.id' }, { column: 'c.sort_order' }, { column: 'c.id' }])
+    .select('c.id', 'c.name', 'c.is_available', 'g.id as group_id', 'g.name as group_name');
+}
