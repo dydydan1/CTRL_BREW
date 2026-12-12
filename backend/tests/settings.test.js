@@ -46,6 +46,7 @@ describe('reading settings', () => {
     expect(res.status).toBe(200);
     expect(res.body.data).toMatchObject({ businessName: 'Top G Fog and Brew', timezone: 'Asia/Manila', minLeadMinutes: 30, maxDaysAhead: 7 });
     expect(res.body.data.hours).toHaveLength(7);
+    expect(typeof res.body.data.isOpenNow).toBe('boolean');
     expect(res.body.data.hours[0]).toEqual({ weekday: 0, isOpen: true, openTime: '08:00', closeTime: '20:00' });
   });
 
