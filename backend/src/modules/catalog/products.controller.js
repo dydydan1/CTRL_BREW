@@ -12,6 +12,14 @@ export function createProductsController(service) {
       one(res, await service.getMenuProduct(req.validated.params.id));
     },
 
+    async getDetail(req, res) {
+      one(res, await service.getDetail(req.validated.params.id));
+    },
+
+    async setOptionGroups(req, res) {
+      one(res, await service.setOptionGroups(req.user, req.validated.params.id, req.validated.body, clientInfo(req)));
+    },
+
     async listAll(req, res) {
       res.json({ data: { products: await service.listAll(req.validated.query) } });
     },

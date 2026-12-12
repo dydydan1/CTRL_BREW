@@ -9,6 +9,7 @@ afterAll(() => db.destroy());
 const TABLES = [
   'roles', 'permissions', 'role_permissions', 'users', 'customer_profiles', 'refresh_tokens',
   'verification_codes', 'account_deletion_requests', 'push_devices', 'audit_logs', 'categories', 'products',
+  'option_groups', 'option_choices', 'product_option_groups',
 ];
 
 async function existingTables() {

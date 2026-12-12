@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.9.0",
+    "version": "0.10.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -1673,7 +1673,7 @@
         "summary": "Get one menu product",
         "operationId": "getMenuProduct",
         "security": [],
-        "description": "Public. 404 for archived products, products in inactive categories and unknown ids.",
+        "description": "Public. Includes the product's option groups and choices (size, sugar level, milk, add-ons) with their extra charges. Sold-out choices are included with `isAvailable: false`. 404 for archived products, products in inactive categories and unknown ids. The list endpoint does not include options.",
         "parameters": [
           {
             "name": "id",
@@ -1687,7 +1687,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The product",
+            "description": "The product with its option groups, in the order customers see them",
             "content": {
               "application/json": {
                 "schema": {
@@ -1703,7 +1703,7 @@
                       ],
                       "properties": {
                         "product": {
-                          "$ref": "#/components/schemas/MenuProduct"
+                          "$ref": "#/components/schemas/MenuProductDetail"
                         }
                       }
                     }
@@ -2050,6 +2050,76 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Get one product with its option groups (owner)",
+        "operationId": "getProduct",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The product, archived or not",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "product"
+                      ],
+                      "properties": {
+                        "product": {
+                          "$ref": "#/components/schemas/ProductDetail"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "`PRODUCT_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/catalog/products/{id}/archive": {
@@ -2197,6 +2267,642 @@
           },
           "409": {
             "description": "`PRODUCT_NAME_TAKEN`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/option-groups": {
+      "get": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "List option groups with their choices (owner)",
+        "operationId": "listOptionGroups",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Groups ordered by name",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "optionGroups"
+                      ],
+                      "properties": {
+                        "optionGroups": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/OptionGroup"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Create an option group (owner)",
+        "operationId": "createOptionGroup",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "A reusable group such as Size or Add-ons. Single-choice groups derive their limits from `isRequired`; sending `minSelect` or `maxSelect` for them is refused. Add choices with `POST /catalog/option-groups/{id}/choices`, then attach the group to products.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name",
+                  "selectionType"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "Unique, ignoring case."
+                  },
+                  "selectionType": {
+                    "type": "string",
+                    "enum": [
+                      "single",
+                      "multiple"
+                    ]
+                  },
+                  "isRequired": {
+                    "type": "boolean",
+                    "description": "Defaults to false."
+                  },
+                  "minSelect": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20,
+                    "description": "Multiple groups only. Defaults to 1 if required, else 0. Must be 0 unless the group is required."
+                  },
+                  "maxSelect": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 20,
+                    "description": "Multiple groups only. null or absent means no limit. Not below the minimum."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Group created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "optionGroup"
+                      ],
+                      "properties": {
+                        "optionGroup": {
+                          "$ref": "#/components/schemas/OptionGroup"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "`OPTION_GROUP_NAME_TAKEN`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/option-groups/{id}": {
+      "patch": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Update an option group (owner)",
+        "operationId": "updateOptionGroup",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Send at least one field. A multiple group keeps its minimum and maximum unless the change touches `selectionType` or `isRequired` (then they are recomputed unless sent). Groups are not deleted; detach them from products instead.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "Unique, ignoring case."
+                  },
+                  "selectionType": {
+                    "type": "string",
+                    "enum": [
+                      "single",
+                      "multiple"
+                    ]
+                  },
+                  "isRequired": {
+                    "type": "boolean",
+                    "description": "Defaults to false."
+                  },
+                  "minSelect": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 20,
+                    "description": "Multiple groups only. Defaults to 1 if required, else 0. Must be 0 unless the group is required."
+                  },
+                  "maxSelect": {
+                    "type": [
+                      "integer",
+                      "null"
+                    ],
+                    "minimum": 1,
+                    "maximum": 20,
+                    "description": "Multiple groups only. null or absent means no limit. Not below the minimum."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Group updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "optionGroup"
+                      ],
+                      "properties": {
+                        "optionGroup": {
+                          "$ref": "#/components/schemas/OptionGroup"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "`OPTION_GROUP_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`OPTION_GROUP_NAME_TAKEN`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/option-groups/{id}/choices": {
+      "post": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Add a choice to an option group (owner)",
+        "operationId": "createOptionChoice",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "name"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "Unique within the group, ignoring case."
+                  },
+                  "priceDeltaCentavos": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000,
+                    "description": "Extra charge in centavos. Defaults to 0."
+                  },
+                  "isAvailable": {
+                    "type": "boolean",
+                    "description": "Defaults to true. Switch off to mark the choice sold out."
+                  },
+                  "sortOrder": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "description": "Lower shows first. New choices default to the end of the group."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Choice created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "choice"
+                      ],
+                      "properties": {
+                        "choice": {
+                          "$ref": "#/components/schemas/OptionChoice"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "`OPTION_GROUP_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CHOICE_NAME_TAKEN`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/option-choices/{id}": {
+      "patch": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Update a choice (owner)",
+        "operationId": "updateOptionChoice",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Send at least one field. Choices are not deleted; set `isAvailable` to false. Charge changes are recorded in the audit log with the old and new charge.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "minProperties": 1,
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60,
+                    "description": "Unique within the group, ignoring case."
+                  },
+                  "priceDeltaCentavos": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000000,
+                    "description": "Extra charge in centavos. Defaults to 0."
+                  },
+                  "isAvailable": {
+                    "type": "boolean",
+                    "description": "Defaults to true. Switch off to mark the choice sold out."
+                  },
+                  "sortOrder": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 10000,
+                    "description": "Lower shows first. New choices default to the end of the group."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Choice updated",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "choice"
+                      ],
+                      "properties": {
+                        "choice": {
+                          "$ref": "#/components/schemas/OptionChoice"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "`CHOICE_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`CHOICE_NAME_TAKEN`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/catalog/products/{id}/option-groups": {
+      "put": {
+        "tags": [
+          "Catalog"
+        ],
+        "summary": "Set the option groups of a product (owner)",
+        "operationId": "setProductOptionGroups",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Replaces the product's whole list. The order of the ids is the order customers see. An empty list removes all groups. An archived product must be restored first.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "optionGroupIds"
+                ],
+                "properties": {
+                  "optionGroupIds": {
+                    "type": "array",
+                    "maxItems": 20,
+                    "uniqueItems": true,
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Product with its new option groups",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "data"
+                  ],
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "required": [
+                        "product"
+                      ],
+                      "properties": {
+                        "product": {
+                          "$ref": "#/components/schemas/ProductDetail"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ValidationError"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthenticated"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "`PRODUCT_NOT_FOUND`",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "`PRODUCT_ARCHIVED`",
             "content": {
               "application/json": {
                 "schema": {
@@ -2708,6 +3414,126 @@
             "format": "date-time"
           }
         }
+      },
+      "OptionChoice": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "priceDeltaCentavos",
+          "isAvailable",
+          "sortOrder"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "priceDeltaCentavos": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "Extra charge in centavos, added to the product price. The backend adds it at checkout."
+          },
+          "isAvailable": {
+            "type": "boolean",
+            "description": "false means sold out: show it disabled; it cannot be ordered."
+          },
+          "sortOrder": {
+            "type": "integer"
+          }
+        }
+      },
+      "OptionGroup": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "selectionType",
+          "isRequired",
+          "minSelect",
+          "maxSelect",
+          "choices"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "selectionType": {
+            "type": "string",
+            "enum": [
+              "single",
+              "multiple"
+            ],
+            "description": "single: pick one. multiple: pick several."
+          },
+          "isRequired": {
+            "type": "boolean"
+          },
+          "minSelect": {
+            "type": "integer",
+            "description": "How many choices the customer must pick. Single groups: 1 if required, else 0."
+          },
+          "maxSelect": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "How many choices the customer may pick; null means no limit. Single groups: always 1."
+          },
+          "choices": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OptionChoice"
+            }
+          }
+        }
+      },
+      "ProductDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Product"
+          },
+          {
+            "type": "object",
+            "required": [
+              "optionGroups"
+            ],
+            "properties": {
+              "optionGroups": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OptionGroup"
+                }
+              }
+            }
+          }
+        ]
+      },
+      "MenuProductDetail": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/MenuProduct"
+          },
+          {
+            "type": "object",
+            "required": [
+              "optionGroups"
+            ],
+            "properties": {
+              "optionGroups": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/OptionGroup"
+                }
+              }
+            }
+          }
+        ]
       }
     },
     "responses": {

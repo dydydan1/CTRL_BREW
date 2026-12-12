@@ -2,6 +2,7 @@ import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
 import * as categories from './categories.repository.js';
 import * as repo from './products.repository.js';
+import { createOptionsService, loadProductOptionGroups } from './options.service.js';
 
 const toMenuProduct = (row) => ({
   id: row.id,
@@ -38,6 +39,7 @@ async function requireFreeName(trx, { categoryId, name, exceptId }) {
 }
 
 export function createProductsService({ db }) {
+  const options = createOptionsService({ db });
   const audit = (trx, actor, action, id, metadata, client) => recordAudit(trx, {
     actor, action, entityType: 'product', entityId: id, metadata, ...client,
   });
@@ -50,7 +52,27 @@ export function createProductsService({ db }) {
     async getMenuProduct(id) {
       const row = await repo.findVisible(db, id);
       if (!row) throw notFound();
-      return toMenuProduct(row);
+      return { ...toMenuProduct(row), optionGroups: await loadProductOptionGroups(db, id) };
+    },
+
+    async getDetail(id) {
+      const row = await repo.findDetailed(db, id);
+      if (!row) throw notFound();
+      return { ...toProduct(row), optionGroups: await loadProductOptionGroups(db, id) };
+    },
+
+    // Replaces the product's option groups; the order of the ids is the order customers see.
+    async setOptionGroups(actor, id, { optionGroupIds }, client) {
+      return db.transaction(async (trx) => {
+        const current = await repo.findForUpdate(trx, id);
+        if (!current) throw notFound();
+        if (current.archived_at) throw new AppError(409, 'PRODUCT_ARCHIVED', 'Restore this product before changing it.');
+
+        await options.assertGroupsExist(trx, optionGroupIds);
+        await options.replaceProductGroups(trx, id, optionGroupIds);
+        await audit(trx, actor, 'product.option_groups_set', id, { optionGroupIds }, client);
+        return { ...toProduct(await repo.findDetailed(trx, id)), optionGroups: await loadProductOptionGroups(trx, id) };
+      });
     },
 
     async listAll(filter) {

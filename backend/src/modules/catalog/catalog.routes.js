@@ -4,6 +4,11 @@ import { validate } from '../../middleware/validate.js';
 import { createCategoriesService } from './categories.service.js';
 import { createCategoriesController } from './categories.controller.js';
 import { createCategorySchema, updateCategorySchema } from './categories.schemas.js';
+import { createOptionsService } from './options.service.js';
+import { createOptionsController } from './options.controller.js';
+import {
+  createChoiceSchema, createGroupSchema, setProductOptionGroupsSchema, updateChoiceSchema, updateGroupSchema,
+} from './options.schemas.js';
 import { createProductsService } from './products.service.js';
 import { createProductsController } from './products.controller.js';
 import {
@@ -28,6 +33,7 @@ export function createCatalogRoutes({ db }) {
   const router = Router();
   const categories = createCategoriesController(createCategoriesService({ db }));
   const products = createProductsController(createProductsService({ db }));
+  const options = createOptionsController(createOptionsService({ db }));
 
   router.use(authenticate(db), requirePermission(db, 'catalog.manage'));
 
@@ -37,9 +43,17 @@ export function createCatalogRoutes({ db }) {
 
   router.get('/products', validate(listProductsSchema), products.listAll);
   router.post('/products', validate(createProductSchema), products.create);
+  router.get('/products/:id', validate({ params: idParams }), products.getDetail);
+  router.put('/products/:id/option-groups', validate(setProductOptionGroupsSchema), products.setOptionGroups);
   router.patch('/products/:id', validate(updateProductSchema), products.update);
   router.post('/products/:id/archive', validate({ params: idParams }), products.archive);
   router.post('/products/:id/restore', validate({ params: idParams }), products.restore);
+
+  router.get('/option-groups', options.listGroups);
+  router.post('/option-groups', validate(createGroupSchema), options.createGroup);
+  router.patch('/option-groups/:id', validate(updateGroupSchema), options.updateGroup);
+  router.post('/option-groups/:id/choices', validate(createChoiceSchema), options.createChoice);
+  router.patch('/option-choices/:id', validate(updateChoiceSchema), options.updateChoice);
 
   return router;
 }

@@ -24,6 +24,9 @@ erDiagram
   users ||--o{ push_devices : devices
   users ||--o{ audit_logs : "acted in"
   categories ||--o{ products : contains
+  option_groups ||--o{ option_choices : offers
+  products ||--o{ product_option_groups : uses
+  option_groups ||--o{ product_option_groups : "used by"
 
   roles {
     int id PK
@@ -104,6 +107,27 @@ erDiagram
     int sort_order
     bool is_active
   }
+  option_groups {
+    bigint id PK
+    varchar name UK
+    enum selection_type
+    bool is_required
+    tinyint min_select
+    tinyint max_select
+  }
+  option_choices {
+    bigint id PK
+    bigint option_group_id FK
+    varchar name
+    int price_delta_centavos
+    bool is_available
+    int sort_order
+  }
+  product_option_groups {
+    bigint product_id PK,FK
+    bigint option_group_id PK,FK
+    int sort_order
+  }
   products {
     bigint id PK
     bigint category_id FK
@@ -125,6 +149,7 @@ erDiagram
 | `20261208000005_add_deactivated_by_to_users` | adds `users.deactivated_by` (customer, owner) | A customer's own deactivation is undone by logging in; an owner's is not. |
 | `20261212000006_create_categories` | `categories` | Name unique and case-insensitive. Inactive categories are hidden from the public menu. Products, options and choices follow in later Phase 3 migrations. |
 | `20261212000007_create_products` | `products` | Price in integer centavos. `archived_at` is a soft delete so old orders keep their product. `is_available` is switched by hand. Option groups and choices follow in the next Phase 3 migration. |
+| `20261212000008_create_option_groups` | `option_groups`, `option_choices`, `product_option_groups` | Reusable groups (Size, Sugar level, Milk, Add-ons) with choices and an extra charge per choice in centavos (never negative). A choice name is unique within its group. A product lists its groups in order. Groups and choices are never deleted; a choice is switched off with `is_available`. |
 
 ## Commands (run in `backend/`)
 
