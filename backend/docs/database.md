@@ -154,6 +154,9 @@ erDiagram
 | `20261212000010_create_business_settings` | `business_settings`, `operating_hours` | One settings row (id 1): name, timezone, minimum lead minutes and maximum days ahead for scheduled orders. One hours row per weekday (0 = Sunday), a single open and close time in the business timezone. Placeholder hours 08:00-20:00 until the owner sets them. |
 | `20261212000011_create_orders` | `orders`, `order_items`, `order_item_options`, `order_status_history`, `order_counters` | Orders start `pending`. `payment_status` is separate from `status`. Item names and prices are copied at checkout. `(user_id, client_request_id)` is unique so a retry cannot make a second order. `order_counters` gives one number per business day (`261212-001`). |
 | `20261212000012_create_order_time_proposals` | `order_time_proposals` | A time the shop suggests for a scheduled order: `open`, `accepted`, `declined` or `superseded`. Keeps the customer's counter-request (`requested_for`). The order stays Pending until accepted. |
+| `20261212000013_create_payments` | `payments` | One row per payment attempt: method (cash, gcash, maya, card), status, amount, provider reference (unique per provider), and for cash the staff member who verified it. The order keeps its own `payment_status`. |
+| `20261212000014_add_online_payment_columns` | adds to `payments` | `provider_payment_id` (Xendit `py-...`, for refunds), `checkout_url`, `expires_at` (15 minutes), `failure_code`. |
+| `20261212000015_create_refunds` | `refunds` | Statuses `pending_refund`, `processing`, `refunded`, `failed`. Online refunds become `refunded` only after Xendit confirms; cash refunds when the owner confirms the cash was handed back. Keeps who requested and who processed it, and Xendit's refund id. |
 
 ## Commands (run in `backend/`)
 

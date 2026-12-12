@@ -8,10 +8,11 @@ import { env } from './config/env.js';
 import { logger } from './config/logger.js';
 import { createApiRouter } from './routes.js';
 import { createLogMailer } from './services/mailer.js';
+import { createXenditFromEnv } from './services/xendit.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { AppError } from './utils/AppError.js';
 
-export function createApp({ db, mailer = createLogMailer(logger) }) {
+export function createApp({ db, mailer = createLogMailer(logger), xendit = createXenditFromEnv() }) {
   const app = express();
 
   app.disable('x-powered-by');
@@ -41,7 +42,7 @@ export function createApp({ db, mailer = createLogMailer(logger) }) {
   }));
   app.use(express.json({ limit: '100kb' }));
 
-  app.use('/api/v1', createApiRouter({ db, mailer }));
+  app.use('/api/v1', createApiRouter({ db, mailer, xendit }));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

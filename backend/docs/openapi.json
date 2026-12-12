@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.17.0",
+    "version": "0.20.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -47,6 +47,10 @@
     {
       "name": "Queue",
       "description": "The shared staff queue. Needs the `orders.process` permission (staff and owner)."
+    },
+    {
+      "name": "Payments",
+      "description": "Payments. Cash verification by staff now; online payments (Xendit) follow."
     }
   ],
   "paths": {
@@ -4259,6 +4263,416 @@
           }
         }
       }
+    },
+    "/payments/orders/{id}/cash": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Staff confirm the cash was received",
+        "operationId": "verifyCash",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "description": "Needs `payments.verify_cash` (staff and owner). The order must be Confirmed or later. Records who verified it and marks the order paid. Completing an order never does this by itself. Errors: 404, 409 ORDER_NOT_PAYABLE, 409 ALREADY_PAID.",
+        "responses": {
+          "201": {
+            "description": "Payment recorded",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "orderId": {
+                          "type": "integer"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "amountCentavos": {
+                          "type": "integer"
+                        },
+                        "paidAt": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/orders/{id}/online": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Pay for my confirmed order with GCash or Maya (customer)",
+        "operationId": "startOnlinePayment",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "description": "Open the returned `checkoutUrl` for the customer. It expires after 15 minutes. Sending this again while a link is open returns the same link. The order is marked paid only after Xendit confirms (webhook). Errors: 409 ORDER_NOT_PAYABLE (not confirmed yet), 409 ALREADY_PAID, 502 PAYMENT_PROVIDER_ERROR, 503 PAYMENTS_NOT_CONFIGURED.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "method"
+                ],
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "gcash",
+                      "maya"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Payment started",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "paymentId": {
+                          "type": "integer"
+                        },
+                        "orderId": {
+                          "type": "integer"
+                        },
+                        "method": {
+                          "type": "string"
+                        },
+                        "status": {
+                          "type": "string"
+                        },
+                        "amountCentavos": {
+                          "type": "integer"
+                        },
+                        "checkoutUrl": {
+                          "type": "string"
+                        },
+                        "expiresAt": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/webhooks/xendit": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Xendit webhook (called by Xendit only)",
+        "operationId": "xenditWebhook",
+        "description": "No login. Needs the header `x-callback-token` equal to XENDIT_WEBHOOK_TOKEN. The body only identifies the payment; the server asks Xendit for the real status before changing anything. Repeated deliveries are harmless. Set this URL in the Xendit dashboard. It also receives refund.succeeded and refund.failed events.",
+        "responses": {
+          "200": {
+            "description": "Received"
+          },
+          "401": {
+            "description": "Wrong or missing callback token"
+          },
+          "503": {
+            "description": "Not configured"
+          }
+        }
+      }
+    },
+    "/payments/refunds": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Create a refund request (owner, refunds.manage)",
+        "operationId": "createRefund",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Starts as pending_refund. Leave out amountCentavos to refund what is still refundable. Pending, processing and refunded amounts all count, so the same money cannot be refunded twice. Errors: 409 PAYMENT_NOT_REFUNDABLE, 409 REFUND_AMOUNT_TOO_HIGH.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "paymentId",
+                  "reason"
+                ],
+                "properties": {
+                  "paymentId": {
+                    "type": "integer"
+                  },
+                  "amountCentavos": {
+                    "type": "integer"
+                  },
+                  "reason": {
+                    "type": "string",
+                    "enum": [
+                      "requested_by_customer",
+                      "cancellation",
+                      "duplicate",
+                      "other"
+                    ]
+                  },
+                  "note": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Refund created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Refund"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "List refunds (owner)",
+        "operationId": "listRefunds",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "pending_refund",
+                "processing",
+                "refunded",
+                "failed"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Refunds",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Refund"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/refunds/{id}": {
+      "get": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "One refund (owner)",
+        "operationId": "getRefund",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Refund",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Refund"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found"
+          }
+        }
+      }
+    },
+    "/payments/refunds/{id}/process": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Send an online refund to Xendit (owner)",
+        "operationId": "processRefund",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "description": "Moves pending_refund to processing and asks Xendit. It becomes refunded only when Xendit confirms (in its reply or the refund.succeeded webhook). If Xendit cannot be reached it goes back to pending_refund and can be retried. 409 REFUND_IS_MANUAL for cash.",
+        "responses": {
+          "200": {
+            "description": "Refund",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Refund"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/refunds/{id}/complete-cash": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Confirm cash was handed back (owner)",
+        "operationId": "completeCashRefund",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Refund",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "$ref": "#/components/schemas/Refund"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5059,6 +5473,62 @@
                 ]
               }
             }
+          }
+        }
+      },
+      "Refund": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "paymentId": {
+            "type": "integer"
+          },
+          "orderId": {
+            "type": "integer"
+          },
+          "amountCentavos": {
+            "type": "integer"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "requested_by_customer",
+              "cancellation",
+              "duplicate",
+              "other"
+            ]
+          },
+          "note": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending_refund",
+              "processing",
+              "refunded",
+              "failed"
+            ]
+          },
+          "failureCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "refundedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "createdAt": {
+            "type": "string"
           }
         }
       }

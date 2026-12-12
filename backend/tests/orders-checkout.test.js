@@ -30,7 +30,9 @@ async function seed() {
 }
 
 async function clean() {
+  await db('payments').del();
   await db('order_time_proposals').del();
+  await db('payments').del();
   await db('order_status_history').del();
   await db('order_item_options').del();
   await db('order_items').del();

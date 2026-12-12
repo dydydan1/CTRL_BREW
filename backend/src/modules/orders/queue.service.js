@@ -24,8 +24,15 @@ export function createQueueService({ db }) {
       const order = await db('orders').where({ id }).first();
       if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
       const history = await db('order_status_history').where({ order_id: id }).orderBy('id');
+      const payments = await db('payments as p').leftJoin('users as u', 'u.id', 'p.verified_by')
+        .where('p.order_id', id).orderBy('p.id').select('p.*', 'u.full_name as verifier_name');
       return {
         ...(await view(db, [order]))[0],
+        payments: payments.map((p) => ({
+          id: p.id, method: p.method, status: p.status, amountCentavos: p.amount_centavos,
+          paidAt: p.paid_at ? p.paid_at.toISOString() : null,
+          verifiedBy: p.verified_by ? { id: p.verified_by, name: p.verifier_name } : null,
+        })),
         history: history.map((h) => ({
           fromStatus: h.from_status, toStatus: h.to_status, actorRole: h.actor_role, note: h.note, createdAt: h.created_at.toISOString(),
         })),

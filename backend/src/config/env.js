@@ -8,6 +8,11 @@ if (process.env.NODE_ENV !== 'test' && existsSync('.env')) {
 
 const booleanFlag = z.enum(['true', 'false']).transform((value) => value === 'true');
 
+// An empty value in .env counts as not set.
+function optionalText() {
+  return z.string().optional().transform((value) => value || undefined);
+}
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
@@ -42,6 +47,15 @@ const envSchema = z.object({
   // 'log' writes emails to the server log instead of sending them. A real provider comes later.
   EMAIL_TRANSPORT: z.enum(['log']).default('log'),
   EMAIL_FROM: z.string().default('Top G Fog and Brew <no-reply@localhost>'),
+
+  // Xendit. Use the TEST keys while developing. Leave empty to switch online payments off (cash still works).
+  XENDIT_SECRET_KEY: optionalText(),
+  // The webhook verification token shown in the Xendit dashboard; sent back to us in the x-callback-token header.
+  XENDIT_WEBHOOK_TOKEN: optionalText(),
+  XENDIT_BASE_URL: z.string().default('https://api.xendit.co'),
+  // Where Xendit sends the customer back to after paying. Set by the app (a deep link or web page).
+  PAYMENT_SUCCESS_URL: optionalText(),
+  PAYMENT_FAILURE_URL: optionalText(),
 });
 
 const parsed = envSchema.safeParse(process.env);
