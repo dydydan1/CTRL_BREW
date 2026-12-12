@@ -30,3 +30,12 @@ export const setHoursSchema = {
     days: z.array(day).length(7).refine((days) => new Set(days.map((d) => d.weekday)).size === 7, 'Send each weekday 0-6 exactly once.'),
   }),
 };
+
+// radiusMeters is left out to keep the current one (200 m to start with, the confirmed rule).
+export const setLocationSchema = {
+  body: z.strictObject({
+    latitude: z.number().min(-90).max(90),
+    longitude: z.number().min(-180).max(180),
+    radiusMeters: z.number().int().min(50).max(1000).optional(),
+  }),
+};

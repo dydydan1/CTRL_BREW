@@ -1,8 +1,9 @@
 import { Router } from 'express';
 import { authenticate, requirePermission } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
+import { isOpenAt } from './schedule.js';
 import { createSettingsService } from './settings.service.js';
-import { setHoursSchema, updateSettingsSchema } from './settings.schemas.js';
+import { setHoursSchema, setLocationSchema, updateSettingsSchema } from './settings.schemas.js';
 
 const clientInfo = (req) => ({ ipAddress: req.ip, requestId: req.id });
 
@@ -10,7 +11,10 @@ const clientInfo = (req) => ({ ipAddress: req.ip, requestId: req.id });
 export function createBusinessRoutes({ db }) {
   const service = createSettingsService({ db });
   const router = Router();
-  router.get('/', async (req, res) => res.json({ data: await service.read() }));
+  router.get('/', async (req, res) => {
+    const settings = await service.read();
+    res.json({ data: { ...settings, isOpenNow: isOpenAt(settings, new Date()) } });
+  });
   return router;
 }
 
@@ -22,6 +26,9 @@ export function createSettingsRoutes({ db }) {
   router.get('/', requirePermission(db, 'settings.view'), async (req, res) => res.json({ data: await service.read() }));
   router.patch('/', requirePermission(db, 'settings.manage'), validate(updateSettingsSchema), async (req, res) => {
     res.json({ data: await service.update(req.user, req.validated.body, clientInfo(req)) });
+  });
+  router.put('/location', requirePermission(db, 'settings.manage'), validate(setLocationSchema), async (req, res) => {
+    res.json({ data: await service.setLocation(req.user, req.validated.body, clientInfo(req)) });
   });
   router.put('/hours', requirePermission(db, 'settings.manage'), validate(setHoursSchema), async (req, res) => {
     res.json({ data: await service.setHours(req.user, req.validated.body.days, clientInfo(req)) });

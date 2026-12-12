@@ -42,3 +42,11 @@ export const deletionRequestSchema = {
     reason: z.string().trim().max(500).optional(),
   }),
 };
+
+// Marketing consent and location permission are two separate choices. The app reports the permission the phone gave it.
+export const privacySchema = {
+  body: z.strictObject({
+    nearbyPromotionsOptIn: z.boolean().optional(),
+    locationPermissionState: z.enum(['unknown', 'denied', 'foreground', 'background']).optional(),
+  }).refine((body) => Object.keys(body).length > 0, 'Send at least one field to change.'),
+};

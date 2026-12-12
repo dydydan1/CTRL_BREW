@@ -13,6 +13,10 @@ export function createSettingsService({ db }) {
       timezone: settings.timezone,
       minLeadMinutes: settings.min_lead_minutes,
       maxDaysAhead: settings.max_days_ahead,
+      // null until the owner sets where the shop is.
+      location: settings.latitude === null ? null : {
+        latitude: Number(settings.latitude), longitude: Number(settings.longitude), radiusMeters: settings.geofence_radius_meters,
+      },
       hours: hours.map((row) => ({
         weekday: row.weekday, isOpen: Boolean(row.is_open), openTime: hhmm(row.open_time), closeTime: hhmm(row.close_time),
       })),
@@ -31,6 +35,17 @@ export function createSettingsService({ db }) {
       return db.transaction(async (trx) => {
         await trx('business_settings').where({ id: 1 }).update(columns);
         await recordAudit(trx, { actor, action: 'settings.update', entityType: 'business_settings', entityId: 1, metadata: body, ...client });
+        return read(trx);
+      });
+    },
+
+    async setLocation(actor, body, client) {
+      return db.transaction(async (trx) => {
+        await trx('business_settings').where({ id: 1 }).update({
+          latitude: body.latitude, longitude: body.longitude,
+          ...(body.radiusMeters !== undefined ? { geofence_radius_meters: body.radiusMeters } : {}),
+        });
+        await recordAudit(trx, { actor, action: 'settings.location_update', entityType: 'business_settings', entityId: 1, metadata: body, ...client });
         return read(trx);
       });
     },
