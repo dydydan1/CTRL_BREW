@@ -26,3 +26,29 @@ export const createOrderSchema = {
 };
 
 export const orderIdSchema = { params: idParams };
+
+const STATUSES = ['pending', 'confirmed', 'preparing', 'ready_for_pickup', 'completed', 'rejected', 'cancelled'];
+
+export const queueListSchema = {
+  query: z.strictObject({ status: z.enum(STATUSES).optional() }),
+};
+
+// expectedStatus is what the staff member saw on screen; if someone else changed the order meanwhile, the update is refused.
+export const changeStatusSchema = {
+  params: idParams,
+  body: z.strictObject({
+    expectedStatus: z.enum(STATUSES),
+    status: z.enum(STATUSES),
+    note: z.string().trim().min(1).max(255).optional(),
+  }),
+};
+
+export const proposeTimeSchema = {
+  params: idParams,
+  body: z.strictObject({ proposedFor: z.iso.datetime({ offset: true }), note: z.string().trim().min(1).max(255).optional() }),
+};
+
+export const declineTimeSchema = {
+  params: idParams,
+  body: z.strictObject({ requestedFor: z.iso.datetime({ offset: true }).optional() }),
+};

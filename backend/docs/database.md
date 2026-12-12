@@ -153,6 +153,7 @@ erDiagram
 | `20261212000009_add_catalog_availability_permission` | adds permission `catalog.availability` | Granted to Owner and Staff so staff can mark products and choices sold out, and nothing else in the catalog. |
 | `20261212000010_create_business_settings` | `business_settings`, `operating_hours` | One settings row (id 1): name, timezone, minimum lead minutes and maximum days ahead for scheduled orders. One hours row per weekday (0 = Sunday), a single open and close time in the business timezone. Placeholder hours 08:00-20:00 until the owner sets them. |
 | `20261212000011_create_orders` | `orders`, `order_items`, `order_item_options`, `order_status_history`, `order_counters` | Orders start `pending`. `payment_status` is separate from `status`. Item names and prices are copied at checkout. `(user_id, client_request_id)` is unique so a retry cannot make a second order. `order_counters` gives one number per business day (`261212-001`). |
+| `20261212000012_create_order_time_proposals` | `order_time_proposals` | A time the shop suggests for a scheduled order: `open`, `accepted`, `declined` or `superseded`. Keeps the customer's counter-request (`requested_for`). The order stays Pending until accepted. |
 
 ## Commands (run in `backend/`)
 

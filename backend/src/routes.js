@@ -4,7 +4,7 @@ import { createAuthRoutes } from './modules/auth/auth.routes.js';
 import { createUsersRoutes } from './modules/users/users.routes.js';
 import { createAvailabilityRoutes, createCatalogRoutes, createMenuRoutes } from './modules/catalog/catalog.routes.js';
 import { createBusinessRoutes, createSettingsRoutes } from './modules/settings/settings.routes.js';
-import { createOrdersRoutes } from './modules/orders/orders.routes.js';
+import { createOrdersRoutes, createQueueRoutes } from './modules/orders/orders.routes.js';
 
 // Every versioned endpoint is mounted here, under /api/v1.
 export function createApiRouter(dependencies) {
@@ -14,6 +14,7 @@ export function createApiRouter(dependencies) {
   router.use('/users', createUsersRoutes(dependencies));
   router.use('/menu', createMenuRoutes(dependencies));
   router.use('/orders', createOrdersRoutes(dependencies));
+  router.use('/queue', createQueueRoutes(dependencies));
   router.use('/business', createBusinessRoutes(dependencies));
   router.use('/settings', createSettingsRoutes(dependencies));
   router.use('/catalog', createAvailabilityRoutes(dependencies));

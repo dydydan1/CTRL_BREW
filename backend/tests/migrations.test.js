@@ -7,7 +7,7 @@ const db = knex(config);
 afterAll(() => db.destroy());
 
 const TABLES = [
-  'business_settings', 'operating_hours', 'orders', 'order_items', 'order_item_options', 'order_status_history', 'order_counters',
+  'business_settings', 'operating_hours', 'orders', 'order_items', 'order_item_options', 'order_status_history', 'order_counters', 'order_time_proposals',
   'roles', 'permissions', 'role_permissions', 'users', 'customer_profiles', 'refresh_tokens',
   'verification_codes', 'account_deletion_requests', 'push_devices', 'audit_logs', 'categories', 'products',
   'option_groups', 'option_choices', 'product_option_groups',

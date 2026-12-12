@@ -2,42 +2,11 @@ import { AppError } from '../../utils/AppError.js';
 import { localDate } from '../settings/schedule.js';
 import { createQuoteService } from './quote.service.js';
 import { createSettingsService } from '../settings/settings.service.js';
+import { view } from './orders.view.js';
 
 const orderNumber = (date, n) => `${date.slice(2, 4)}${date.slice(5, 7)}${date.slice(8, 10)}-${String(n).padStart(3, '0')}`;
 
 export function createOrdersService({ db }) {
-  async function view(conn, orders) {
-    if (orders.length === 0) return [];
-    const ids = orders.map((o) => o.id);
-    const items = await conn('order_items').whereIn('order_id', ids).orderBy('id');
-    const options = items.length
-      ? await conn('order_item_options').whereIn('order_item_id', items.map((i) => i.id)).orderBy('id')
-      : [];
-    return orders.map((o) => ({
-      id: o.id,
-      orderNumber: o.order_number,
-      status: o.status,
-      paymentStatus: o.payment_status,
-      orderType: o.order_type,
-      customerName: o.customer_name,
-      scheduledFor: o.scheduled_for ? o.scheduled_for.toISOString() : null,
-      requiresReview: o.scheduled_for !== null,
-      items: items.filter((i) => i.order_id === o.id).map((i) => ({
-        productId: i.product_id,
-        name: i.product_name,
-        quantity: i.quantity,
-        unitPriceCentavos: i.unit_price_centavos,
-        lineTotalCentavos: i.line_total_centavos,
-        options: options.filter((x) => x.order_item_id === i.id).map((x) => ({
-          groupName: x.group_name, choiceName: x.choice_name, priceDeltaCentavos: x.price_delta_centavos,
-        })),
-      })),
-      subtotalCentavos: o.subtotal_centavos,
-      totalCentavos: o.total_centavos,
-      createdAt: o.created_at.toISOString(),
-    }));
-  }
-
   const findByRequest = (userId, key) => db('orders').where({ user_id: userId, client_request_id: key }).first();
 
   async function place(user, body, now) {
@@ -105,6 +74,20 @@ export function createOrdersService({ db }) {
 
     async listMine(user) {
       return view(db, await db('orders').where({ user_id: user.id }).orderBy('id', 'desc').limit(50));
+    },
+
+    // Only while Pending (spec rule 3). The conditional update decides, so a staff confirmation at the same moment wins or loses cleanly.
+    async cancelMine(user, id) {
+      await db.transaction(async (trx) => {
+        const order = await trx('orders').where({ id, user_id: user.id }).first('id');
+        if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+        const changed = await trx('orders').where({ id, status: 'pending' }).update({ status: 'cancelled' });
+        if (changed === 0) throw new AppError(409, 'ORDER_NOT_CANCELLABLE', 'Only an order that is still Pending can be cancelled.');
+        await trx('order_status_history').insert({
+          order_id: id, from_status: 'pending', to_status: 'cancelled', actor_user_id: user.id, actor_role: user.role,
+        });
+      });
+      return this.getMine(user, id);
     },
 
     async getMine(user, id) {
