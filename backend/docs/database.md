@@ -152,6 +152,7 @@ erDiagram
 | `20261212000008_create_option_groups` | `option_groups`, `option_choices`, `product_option_groups` | Reusable groups (Size, Sugar level, Milk, Add-ons) with choices and an extra charge per choice in centavos (never negative). A choice name is unique within its group. A product lists its groups in order. Groups and choices are never deleted; a choice is switched off with `is_available`. |
 | `20261212000009_add_catalog_availability_permission` | adds permission `catalog.availability` | Granted to Owner and Staff so staff can mark products and choices sold out, and nothing else in the catalog. |
 | `20261212000010_create_business_settings` | `business_settings`, `operating_hours` | One settings row (id 1): name, timezone, minimum lead minutes and maximum days ahead for scheduled orders. One hours row per weekday (0 = Sunday), a single open and close time in the business timezone. Placeholder hours 08:00-20:00 until the owner sets them. |
+| `20261212000011_create_orders` | `orders`, `order_items`, `order_item_options`, `order_status_history`, `order_counters` | Orders start `pending`. `payment_status` is separate from `status`. Item names and prices are copied at checkout. `(user_id, client_request_id)` is unique so a retry cannot make a second order. `order_counters` gives one number per business day (`261212-001`). |
 
 ## Commands (run in `backend/`)
 

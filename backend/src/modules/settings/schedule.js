@@ -44,3 +44,6 @@ export function checkScheduledTime(settings, requested, now = new Date()) {
   }
   return null;
 }
+
+// The calendar date (YYYY-MM-DD) at `date` in the business timezone.
+export const localDate = (date, timezone) => new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(date);

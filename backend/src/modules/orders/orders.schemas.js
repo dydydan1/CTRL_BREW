@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { idParams } from '../catalog/categories.schemas.js';
 
 const id = z.number().int().positive();
 
@@ -19,3 +20,9 @@ export const quoteSchema = {
     items: z.array(item).min(1).max(30),
   }),
 };
+
+export const createOrderSchema = {
+  body: quoteSchema.body.extend({ clientRequestId: z.uuid() }),
+};
+
+export const orderIdSchema = { params: idParams };
