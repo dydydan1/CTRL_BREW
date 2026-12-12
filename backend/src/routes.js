@@ -6,7 +6,7 @@ import { createAvailabilityRoutes, createCatalogRoutes, createMenuRoutes } from 
 import { createBusinessRoutes, createSettingsRoutes } from './modules/settings/settings.routes.js';
 import { createOrdersRoutes, createQueueRoutes } from './modules/orders/orders.routes.js';
 import { createPaymentsRoutes } from './modules/payments/payments.routes.js';
-import { createLoyaltyRoutes } from './modules/loyalty/loyalty.routes.js';
+import { createLoyaltyRoutes, createRewardsAdminRoutes, createRewardsMenuRoutes } from './modules/loyalty/loyalty.routes.js';
 
 // Every versioned endpoint is mounted here, under /api/v1.
 export function createApiRouter(dependencies) {
@@ -16,6 +16,8 @@ export function createApiRouter(dependencies) {
   router.use('/users', createUsersRoutes(dependencies));
   router.use('/menu', createMenuRoutes(dependencies));
   router.use('/orders', createOrdersRoutes(dependencies));
+  router.use('/rewards', createRewardsMenuRoutes(dependencies));
+  router.use('/owner/rewards', createRewardsAdminRoutes(dependencies));
   router.use('/loyalty', createLoyaltyRoutes(dependencies));
   router.use('/payments', createPaymentsRoutes(dependencies));
   router.use('/queue', createQueueRoutes(dependencies));

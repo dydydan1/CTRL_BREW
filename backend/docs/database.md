@@ -158,6 +158,7 @@ erDiagram
 | `20261212000014_add_online_payment_columns` | adds to `payments` | `provider_payment_id` (Xendit `py-...`, for refunds), `checkout_url`, `expires_at` (15 minutes), `failure_code`. |
 | `20261212000015_create_refunds` | `refunds` | Statuses `pending_refund`, `processing`, `refunded`, `failed`. Online refunds become `refunded` only after Xendit confirms; cash refunds when the owner confirms the cash was handed back. Keeps who requested and who processed it, and Xendit's refund id. |
 | `20261212000016_create_points_transactions` | `points_transactions` | The points ledger. Balance is the sum of a customer's rows; rows are never edited. `(order_id, type)` is unique, so an order can earn points only once. |
+| `20261212000017_create_rewards` | `rewards` | Name, description, image link, required points, `is_available`. Never deleted, because redemptions will point at them. |
 
 ## Commands (run in `backend/`)
 
