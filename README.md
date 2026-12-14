@@ -27,4 +27,26 @@ npm test                        # migrates and tests the ctrl_brew_test database
 
 Every response is either `{ "data": ... }` or `{ "error": { "code", "message", "details"?, "requestId" } }`.
 
-Database schema, ERD and rollback steps: [backend/docs/database.md](backend/docs/database.md).
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [backend/docs/api.md](backend/docs/api.md) | Every endpoint (139) by area, with who may call it |
+| [backend/docs/openapi.json](backend/docs/openapi.json) | Full OpenAPI description with request and response shapes |
+| [backend/docs/erd.md](backend/docs/erd.md) | Entity relationship diagram of all 39 tables |
+| [backend/docs/database.md](backend/docs/database.md) | What each of the 30 migrations adds, conventions, rollback steps |
+| [backend/docs/backup.md](backend/docs/backup.md) | Backup, verify and restore |
+| [backend/docs/runbook.md](backend/docs/runbook.md) | Production setup, deploy, monitoring, common problems |
+
+## Rules the system follows
+
+Money is whole centavos. Times are stored in UTC and business rules use Asia/Manila. Orders, payments, refunds and points are never edited after the fact; changes are new rows, and staff and owner actions are written to the audit log.
+
+## Useful commands (in `backend/`)
+
+| Command | Purpose |
+| --- | --- |
+| `npm run create-owner` | Create the first owner account |
+| `npm run migrate:latest` / `migrate:status` / `migrate:rollback` | Database migrations |
+| `npm run backup` / `backup:verify` / `restore` | Backups (see backup.md) |
+| `npm test` | 468 tests against a real MySQL |

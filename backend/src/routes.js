@@ -7,6 +7,7 @@ import { createBusinessRoutes, createSettingsRoutes } from './modules/settings/s
 import { createOrdersRoutes, createQueueRoutes } from './modules/orders/orders.routes.js';
 import { createPaymentsRoutes } from './modules/payments/payments.routes.js';
 import { createLoyaltyRoutes, createRedemptionScanRoutes, createRewardsAdminRoutes, createRewardsMenuRoutes } from './modules/loyalty/loyalty.routes.js';
+import { createStaffAdminRoutes } from './modules/staff/staff.routes.js';
 import { createCustomersAdminRoutes } from './modules/customers/customers.routes.js';
 import { createDeletionRoutes } from './modules/customers/deletion.routes.js';
 import { createReviewsAdminRoutes, createReviewsRoutes } from './modules/reviews/reviews.routes.js';
@@ -30,6 +31,7 @@ export function createApiRouter(dependencies) {
   router.use('/owner/rewards', createRewardsAdminRoutes(dependencies));
   router.use('/promotions', createPromotionsMenuRoutes(dependencies));
   router.use('/owner/promotions', createPromotionsAdminRoutes(dependencies));
+  router.use('/owner/staff', createStaffAdminRoutes(dependencies));
   router.use('/owner/customers', createCustomersAdminRoutes(dependencies));
   router.use('/owner/deletion-requests', createDeletionRoutes(dependencies));
   router.use('/reviews', createReviewsRoutes(dependencies));
