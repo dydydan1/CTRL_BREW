@@ -12,7 +12,7 @@ MySQL 8.4, InnoDB, `utf8mb4`. Schema changes are made only through Knex migratio
 
 ## Tables
 
-All 39 tables and their relationships are in the generated diagram [erd.md](erd.md). The list below says what each migration adds.
+All 40 tables and their relationships are in the generated diagram [erd.md](erd.md). The list below says what each migration adds.
 
 | Migration | Creates | Notes |
 | --- | --- | --- |
@@ -46,6 +46,8 @@ All 39 tables and their relationships are in the generated diagram [erd.md](erd.
 | `20261214000028_add_reporting_indexes` | indexes only | Date indexes the reports use: `order_status_history (to_status, created_at)`, `refunds (status, refunded_at)`, `payments (status, paid_at)`, `orders (created_at)`, `points_transactions (type, created_at)`, `reward_redemptions (status, redeemed_at)`, `users (created_at)`. |
 | `20261214000029_add_audit_action_index` | index only | `audit_logs (action, created_at)` for filtering the audit log by action. |
 | `20261214000030_create_login_throttles` | `login_throttles` | Failed password count per email (stored as a hash, whether or not the account exists), the start of the counting window and `locked_until`. Cleared by a successful login. |
+| `20261214000031_create_special_days` | `special_days` | One row per Philippine date that differs from the weekly hours: closed all day (holiday) or special open and close times, with a reason and who set it. Replaces that weekday's normal window for that date only. |
+| `20261214000032_add_order_item_note` | `order_items` (1 column) | `note`, up to 140 characters, the customer's instruction for that line (for example "less ice"). Plain text, empty when none. |
 
 ## Commands (run in `backend/`)
 

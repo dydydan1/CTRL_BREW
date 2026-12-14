@@ -11,12 +11,21 @@ export function localTime(date, timezone) {
   return { weekday: WEEKDAYS.indexOf(parts.weekday), minutes: Number(parts.hour) * 60 + Number(parts.minute) };
 }
 
+// The window that applies on a calendar date: a special day replaces that weekday's normal hours.
+function windowOn(settings, dateStr, weekday) {
+  return (settings.specialDays ?? []).find((d) => d.date === dateStr) ?? settings.hours.find((h) => h.weekday === weekday);
+}
+
+const previousDate = (dateStr) => new Date(Date.parse(`${dateStr}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
+
 // Open from openTime (inclusive) to closeTime (exclusive). A window that closes after midnight
 // belongs to the day it opens, so early morning minutes are checked against yesterday's window too.
+// A special day (holiday or special hours) replaces the weekly window of its date only.
 export function isOpenAt(settings, date) {
   const { weekday, minutes } = localTime(date, settings.timezone);
-  const today = settings.hours.find((h) => h.weekday === weekday);
-  const yesterday = settings.hours.find((h) => h.weekday === (weekday + 6) % 7);
+  const dateStr = localDate(date, settings.timezone);
+  const today = windowOn(settings, dateStr, weekday);
+  const yesterday = windowOn(settings, previousDate(dateStr), (weekday + 6) % 7);
 
   if (today.isOpen) {
     const open = toMinutes(today.openTime);

@@ -27,6 +27,7 @@ export async function view(conn, orders) {
       quantity: i.quantity,
       unitPriceCentavos: i.unit_price_centavos,
       lineTotalCentavos: i.line_total_centavos,
+      note: i.note,
       options: options.filter((x) => x.order_item_id === i.id).map((x) => ({
         groupName: x.group_name, choiceName: x.choice_name, priceDeltaCentavos: x.price_delta_centavos,
       })),

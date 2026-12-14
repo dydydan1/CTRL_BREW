@@ -1,7 +1,7 @@
 # API reference
 
 Base path `/api/v1`. Every response is `{ "data": ... }` or `{ "error": { "code", "message", "details"?, "requestId" } }`.
-The full machine-readable description (request and response shapes, examples) is [openapi.json](openapi.json), version 0.40.0; a test keeps it in step with the real routes. This page is generated from it.
+The full machine-readable description (request and response shapes, examples) is [openapi.json](openapi.json), version 0.42.0; a test keeps it in step with the real routes. This page is generated from it.
 
 "Public" needs no login. "Login" needs a bearer access token; owner, staff and permission limits are in each description.
 
@@ -98,6 +98,8 @@ Business settings and weekly operating hours. `GET /business` is public. Staff a
 | PATCH | `/settings` | Login | Change settings (owner only) |
 | PUT | `/settings/hours` | Login | Replace the whole week of operating hours (owner only) |
 | PUT | `/settings/location` | Login | Set where the shop is (owner) |
+| PUT | `/settings/special-days/{date}` | Login | Close a date or give it special hours (owner only) |
+| DELETE | `/settings/special-days/{date}` | Login | Remove a special day (owner only) |
 
 ## Orders
 

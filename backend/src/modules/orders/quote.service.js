@@ -61,6 +61,7 @@ export function createQuoteService({ db }) {
       unitPriceCentavos: unitPrice,
       lineTotalCentavos: unitPrice * item.quantity,
       selections: chosen,
+      note: item.note ?? null,
     };
   }
 
@@ -87,7 +88,7 @@ export function createQuoteService({ db }) {
       if (applied?.freeItem) {
         items.push({
           productId: applied.freeItem.id, name: applied.freeItem.name, quantity: 1,
-          unitPriceCentavos: 0, lineTotalCentavos: 0, selections: [], isFree: true,
+          unitPriceCentavos: 0, lineTotalCentavos: 0, selections: [], note: null, isFree: true,
         });
       }
 

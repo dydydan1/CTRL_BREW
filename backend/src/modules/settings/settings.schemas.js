@@ -39,3 +39,26 @@ export const setLocationSchema = {
     radiusMeters: z.number().int().min(50).max(1000).optional(),
   }),
 };
+
+// A date in YYYY-MM-DD form that really exists.
+const dateParam = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Use YYYY-MM-DD.')
+  .refine((v) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v); }, 'That date does not exist.');
+
+export const specialDayParams = z.strictObject({ date: dateParam });
+
+// isOpen false = closed all day (holiday). isOpen true = special hours for that date only.
+export const setSpecialDaySchema = {
+  params: specialDayParams,
+  body: z.strictObject({
+    isOpen: z.boolean(),
+    openTime: time.nullable().optional(),
+    closeTime: time.nullable().optional(),
+    reason: z.string().trim().min(1, 'Say why, for example "Christmas Day".').max(255),
+  }).superRefine((value, ctx) => {
+    if (!value.isOpen) return;
+    if (!value.openTime || !value.closeTime) ctx.addIssue({ code: 'custom', message: 'Special hours need openTime and closeTime.' });
+    else if (value.closeTime === value.openTime) ctx.addIssue({ code: 'custom', message: 'closeTime must differ from openTime.' });
+  }),
+};
+
+export const removeSpecialDaySchema = { params: specialDayParams };

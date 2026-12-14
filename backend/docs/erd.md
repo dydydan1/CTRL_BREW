@@ -1,6 +1,6 @@
 # Entity relationship diagram
 
-Generated from the real schema (all 30 migrations applied to MySQL 8.4), 39 tables. Only column names, types and keys are shown (PK primary key, FK foreign key, UK unique). Meanings, rules and rollback steps for each table are in [database.md](database.md).
+Generated from the real schema (all 32 migrations applied to MySQL 8.4), 40 tables. Only column names, types and keys are shown (PK primary key, FK foreign key, UK unique). Meanings, rules and rollback steps for each table are in [database.md](database.md).
 
 The diagram is large; open it in a Mermaid viewer (GitHub renders it) and zoom. Money columns are integer centavos. Timestamps are UTC.
 
@@ -54,6 +54,7 @@ erDiagram
   users ||--o{ reward_redemptions : "user_id"
   permissions ||--o{ role_permissions : "permission_id"
   roles ||--o{ role_permissions : "role_id"
+  users ||--o{ special_days : "created_by"
   roles ||--o{ users : "role_id"
   users ||--o{ verification_codes : "user_id"
   account_deletion_requests {
@@ -217,6 +218,7 @@ erDiagram
     smallint quantity
     int unit_price_centavos
     int line_total_centavos
+    varchar note
   }
   order_status_history {
     bigint id PK
@@ -430,6 +432,16 @@ erDiagram
     int id PK
     varchar code UK
     varchar name
+  }
+  special_days {
+    date day PK
+    tinyint is_open
+    time open_time
+    time close_time
+    varchar reason
+    bigint created_by FK
+    datetime created_at
+    datetime updated_at
   }
   users {
     bigint id PK

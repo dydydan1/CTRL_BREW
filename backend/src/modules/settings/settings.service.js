@@ -1,4 +1,6 @@
+import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { localDate } from './schedule.js';
 
 const hhmm = (value) => (value ? String(value).slice(0, 5) : null);
 
@@ -8,6 +10,10 @@ export function createSettingsService({ db }) {
       conn('business_settings').where({ id: 1 }).first(),
       conn('operating_hours').orderBy('weekday'),
     ]);
+    // From yesterday on: yesterday's window can still be open after midnight.
+    const yesterday = localDate(new Date(Date.now() - 86_400_000), settings.timezone);
+    const days = await conn('special_days').where('day', '>=', yesterday).orderBy('day')
+      .select(conn.raw("DATE_FORMAT(day, '%Y-%m-%d') AS date"), 'is_open', 'open_time', 'close_time', 'reason');
     return {
       businessName: settings.business_name,
       timezone: settings.timezone,
@@ -17,6 +23,9 @@ export function createSettingsService({ db }) {
       location: settings.latitude === null ? null : {
         latitude: Number(settings.latitude), longitude: Number(settings.longitude), radiusMeters: settings.geofence_radius_meters,
       },
+      specialDays: days.map((row) => ({
+        date: row.date, isOpen: Boolean(row.is_open), openTime: hhmm(row.open_time), closeTime: hhmm(row.close_time), reason: row.reason,
+      })),
       hours: hours.map((row) => ({
         weekday: row.weekday, isOpen: Boolean(row.is_open), openTime: hhmm(row.open_time), closeTime: hhmm(row.close_time),
       })),
@@ -46,6 +55,30 @@ export function createSettingsService({ db }) {
           ...(body.radiusMeters !== undefined ? { geofence_radius_meters: body.radiusMeters } : {}),
         });
         await recordAudit(trx, { actor, action: 'settings.location_update', entityType: 'business_settings', entityId: 1, metadata: body, ...client });
+        return read(trx);
+      });
+    },
+
+    // Adds or replaces the special day for one date (today or later).
+    async setSpecialDay(actor, date, body, client) {
+      return db.transaction(async (trx) => {
+        const { timezone } = await trx('business_settings').where({ id: 1 }).first('timezone');
+        if (date < localDate(new Date(), timezone)) throw new AppError(400, 'DATE_IN_PAST', 'Choose today or a later date.');
+        const row = {
+          is_open: body.isOpen, open_time: body.isOpen ? body.openTime : null, close_time: body.isOpen ? body.closeTime : null,
+          reason: body.reason, created_by: actor.id,
+        };
+        await trx('special_days').insert({ day: date, ...row }).onConflict('day').merge();
+        await recordAudit(trx, { actor, action: 'settings.special_day_set', entityType: 'special_day', entityId: date, metadata: { date, ...body }, ...client });
+        return read(trx);
+      });
+    },
+
+    async removeSpecialDay(actor, date, client) {
+      return db.transaction(async (trx) => {
+        const removed = await trx('special_days').where({ day: date }).del();
+        if (!removed) throw new AppError(404, 'SPECIAL_DAY_NOT_FOUND', 'There is no special day on that date.');
+        await recordAudit(trx, { actor, action: 'settings.special_day_remove', entityType: 'special_day', entityId: date, metadata: { date }, ...client });
         return read(trx);
       });
     },

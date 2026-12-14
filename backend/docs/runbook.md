@@ -31,7 +31,7 @@ Migrations that have run in production are never edited; write a new one. `migra
 
 ## 3. First owner
 
-`npm run create-owner` asks for name, email and a password of at least 12 characters. Then, as the owner, set the real values: operating hours (`PUT /settings/hours`), shop coordinates (`PUT /settings/location`), categories, products, rewards. Nothing is seeded with real shop data.
+`npm run create-owner` asks for name, email and a password of at least 12 characters. Then, as the owner, set the real values: operating hours (`PUT /settings/hours`), holidays and special hours (`PUT /settings/special-days/{date}`), shop coordinates (`PUT /settings/location`), categories, products, rewards. Nothing is seeded with real shop data.
 
 ## 4. Roles
 

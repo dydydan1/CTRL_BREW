@@ -31,10 +31,10 @@ Every response is either `{ "data": ... }` or `{ "error": { "code", "message", "
 
 | Document | Contents |
 | --- | --- |
-| [backend/docs/api.md](backend/docs/api.md) | Every endpoint (139) by area, with who may call it |
+| [backend/docs/api.md](backend/docs/api.md) | Every endpoint (141) by area, with who may call it |
 | [backend/docs/openapi.json](backend/docs/openapi.json) | Full OpenAPI description with request and response shapes |
-| [backend/docs/erd.md](backend/docs/erd.md) | Entity relationship diagram of all 39 tables |
-| [backend/docs/database.md](backend/docs/database.md) | What each of the 30 migrations adds, conventions, rollback steps |
+| [backend/docs/erd.md](backend/docs/erd.md) | Entity relationship diagram of all 40 tables |
+| [backend/docs/database.md](backend/docs/database.md) | What each of the 32 migrations adds, conventions, rollback steps |
 | [backend/docs/backup.md](backend/docs/backup.md) | Backup, verify and restore |
 | [backend/docs/runbook.md](backend/docs/runbook.md) | Production setup, deploy, monitoring, common problems |
 
@@ -49,4 +49,4 @@ Money is whole centavos. Times are stored in UTC and business rules use Asia/Man
 | `npm run create-owner` | Create the first owner account |
 | `npm run migrate:latest` / `migrate:status` / `migrate:rollback` | Database migrations |
 | `npm run backup` / `backup:verify` / `restore` | Backups (see backup.md) |
-| `npm test` | 468 tests against a real MySQL |
+| `npm test` | 478 tests against a real MySQL |

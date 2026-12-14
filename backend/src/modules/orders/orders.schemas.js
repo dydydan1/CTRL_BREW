@@ -3,6 +3,10 @@ import { idParams } from '../catalog/categories.schemas.js';
 
 const id = z.number().int().positive();
 
+// Plain text for the barista. No control characters (they could break the queue screen or logs).
+const lineNote = z.string().trim().min(1).max(140, 'Keep the note to 140 characters.')
+  .refine((v) => !/[\u0000-\u001f\u007f]/.test(v), 'The note may not contain control characters.');
+
 const item = z.strictObject({
   productId: id,
   quantity: z.number().int().min(1).max(20),
@@ -10,6 +14,7 @@ const item = z.strictObject({
     optionGroupId: id,
     choiceIds: z.array(id).max(30),
   })).max(30).default([]),
+  note: lineNote.optional(),
 });
 
 // Where the customer is right now. Used for the nearby check and then forgotten; never stored.

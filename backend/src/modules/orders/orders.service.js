@@ -46,6 +46,7 @@ export function createOrdersService({ db }) {
           quantity: line.quantity,
           unit_price_centavos: line.unitPriceCentavos,
           line_total_centavos: line.lineTotalCentavos,
+          note: line.note ?? null,
         });
         const rows = line.selections.flatMap((s) => s.choices.map((c) => ({
           order_item_id: itemId, group_name: s.optionGroupName, choice_name: c.name, price_delta_centavos: c.priceDeltaCentavos,

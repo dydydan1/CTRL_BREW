@@ -7,6 +7,7 @@ beforeAll(async () => {
   const db = knex(config);
   try {
     await db('login_throttles').del();
+    await db('special_days').del();
   } finally {
     await db.destroy();
   }

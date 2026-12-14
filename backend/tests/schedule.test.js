@@ -93,3 +93,37 @@ describe('business timezone', () => {
     expect(isOpenAt(lateShop, manila('2026-12-15', '00:00'))).toBe(false);
   });
 });
+
+describe('special days (holidays and special hours)', () => {
+  const withDays = (...specialDays) => ({ ...settings, specialDays });
+  const closed = (date) => ({ date, isOpen: false, openTime: null, closeTime: null, reason: 'Holiday' });
+
+  it('a closed date shuts the shop all day, and other days are unchanged', () => {
+    const s = withDays(closed('2026-12-15')); // Tuesday
+    expect(isOpenAt(s, manila('2026-12-15', '12:00'))).toBe(false);
+    expect(isOpenAt(s, manila('2026-12-14', '12:00'))).toBe(true);
+    expect(isOpenAt(s, manila('2026-12-16', '12:00'))).toBe(true);
+    expect(checkScheduledTime(s, manila('2026-12-15', '12:00'), manila('2026-12-14', '08:00'))?.code).toBe('SHOP_CLOSED');
+  });
+
+  it('special hours replace that date only', () => {
+    const s = withDays({ date: '2026-12-15', isOpen: true, openTime: '10:00', closeTime: '14:00', reason: 'Half day' });
+    expect(isOpenAt(s, manila('2026-12-15', '09:59'))).toBe(false);
+    expect(isOpenAt(s, manila('2026-12-15', '10:00'))).toBe(true);
+    expect(isOpenAt(s, manila('2026-12-15', '14:00'))).toBe(false);
+    expect(isOpenAt(s, manila('2026-12-15', '19:00'))).toBe(false); // normal hours would be open
+  });
+
+  it('a special day can open a normally closed Saturday', () => {
+    const s = withDays({ date: '2026-12-19', isOpen: true, openTime: '09:00', closeTime: '12:00', reason: 'Event' });
+    expect(isOpenAt(s, manila('2026-12-19', '10:00'))).toBe(true);
+  });
+
+  it('closing a date cancels the previous night\'s spill only for that date\'s own window, not yesterday\'s late hours', () => {
+    // Friday 14:00-02:00 spills into Saturday 00:00-02:00. Closing Saturday does not cut that spill.
+    expect(isOpenAt(withDays(closed('2026-12-19')), manila('2026-12-19', '01:00'))).toBe(true);
+    // Closing Friday removes Friday's window, so the spill into Saturday goes with it.
+    expect(isOpenAt(withDays(closed('2026-12-18')), manila('2026-12-19', '01:00'))).toBe(false);
+    expect(isOpenAt(withDays(closed('2026-12-18')), manila('2026-12-18', '20:00'))).toBe(false);
+  });
+});
