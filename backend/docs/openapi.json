@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.35.0",
+    "version": "0.36.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -79,6 +79,10 @@
     {
       "name": "Content",
       "description": "FAQs and announcements. Customers read the published ones; the owner manages them."
+    },
+    {
+      "name": "Analytics",
+      "description": "Owner reports. Dates are Philippine days (YYYY-MM-DD, both included); default is the last 30 days, at most 366. A sale is an order completed in the range; cancelled, rejected and unfinished orders never count as sales."
     }
   ],
   "paths": {
@@ -10187,6 +10191,332 @@
                           }
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/analytics/revenue": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Revenue by day, week or month (owner)",
+        "operationId": "analyticsRevenue",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "interval",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "day",
+                "week",
+                "month"
+              ],
+              "default": "day"
+            }
+          }
+        ],
+        "description": "Gross sales = item totals before discounts. Net revenue = gross - discounts - refunds. A sale is dated by the day its order was completed. A refund counts on the day it was refunded, only for completed orders. Weeks start on Monday. Quiet periods appear as zeros.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "range": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "interval": {
+                          "type": "string"
+                        },
+                        "timezone": {
+                          "type": "string"
+                        },
+                        "series": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "period": {
+                                "type": "string",
+                                "description": "First day of the period"
+                              },
+                              "completedOrders": {
+                                "type": "integer"
+                              },
+                              "grossSalesCentavos": {
+                                "type": "integer"
+                              },
+                              "discountsCentavos": {
+                                "type": "integer"
+                              },
+                              "refundsCentavos": {
+                                "type": "integer"
+                              },
+                              "netRevenueCentavos": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        },
+                        "totals": {
+                          "type": "object",
+                          "properties": {
+                            "completedOrders": {
+                              "type": "integer"
+                            },
+                            "grossSalesCentavos": {
+                              "type": "integer"
+                            },
+                            "discountsCentavos": {
+                              "type": "integer"
+                            },
+                            "refundsCentavos": {
+                              "type": "integer"
+                            },
+                            "netRevenueCentavos": {
+                              "type": "integer"
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/analytics/orders": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Order volume and breakdowns (owner)",
+        "operationId": "analyticsOrders",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "description": "Every order placed in the range, by the day it was placed, whatever happened to it.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "range": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "timezone": {
+                          "type": "string"
+                        },
+                        "totalOrders": {
+                          "type": "integer"
+                        },
+                        "byStatus": {
+                          "type": "object",
+                          "additionalProperties": {
+                            "type": "integer"
+                          }
+                        },
+                        "byType": {
+                          "type": "object",
+                          "properties": {
+                            "dine_in": {
+                              "type": "object",
+                              "properties": {
+                                "orders": {
+                                  "type": "integer"
+                                },
+                                "completed": {
+                                  "type": "integer"
+                                }
+                              }
+                            },
+                            "takeout": {
+                              "type": "object",
+                              "properties": {
+                                "orders": {
+                                  "type": "integer"
+                                },
+                                "completed": {
+                                  "type": "integer"
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/analytics/payments": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Payment method breakdown (owner)",
+        "operationId": "analyticsPayments",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "description": "Paid payments of orders completed in the range, with refunds made in the range for those completed orders.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "range": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "timezone": {
+                          "type": "string"
+                        },
+                        "methods": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "method": {
+                                "type": "string",
+                                "enum": [
+                                  "cash",
+                                  "gcash",
+                                  "maya",
+                                  "card"
+                                ]
+                              },
+                              "paymentsCount": {
+                                "type": "integer"
+                              },
+                              "paidCentavos": {
+                                "type": "integer"
+                              },
+                              "refundedCentavos": {
+                                "type": "integer"
+                              },
+                              "netCentavos": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
                     }
                   }
                 }
