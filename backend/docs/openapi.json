@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.33.0",
+    "version": "0.34.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -75,6 +75,10 @@
     {
       "name": "Reviews",
       "description": "Product ratings and ordering-experience ratings. Customers add reviews after a completed order; the owner approves them before they are public."
+    },
+    {
+      "name": "Content",
+      "description": "FAQs and announcements. Customers read the published ones; the owner manages them."
     }
   ],
   "paths": {
@@ -8941,6 +8945,362 @@
                           }
                         }
                       ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/faqs": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "Published FAQs",
+        "operationId": "listFaqs",
+        "description": "Public. In the owner's order.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "question": {
+                            "type": "string"
+                          },
+                          "answer": {
+                            "type": "string"
+                          },
+                          "sortOrder": {
+                            "type": "integer"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/faqs": {
+      "get": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "All FAQs (owner)",
+        "operationId": "listFaqsAdmin",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Includes unpublished ones.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "allOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "integer"
+                              },
+                              "question": {
+                                "type": "string"
+                              },
+                              "answer": {
+                                "type": "string"
+                              },
+                              "sortOrder": {
+                                "type": "integer"
+                              }
+                            }
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "isPublished": {
+                                "type": "boolean"
+                              },
+                              "createdAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              "updatedAt": {
+                                "type": "string",
+                                "format": "date-time"
+                              }
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "Create an FAQ (owner)",
+        "operationId": "createFaq",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Goes to the end of the list unless `sortOrder` is given. Published unless `isPublished` is false.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "question",
+                  "answer"
+                ],
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "answer": {
+                    "type": "string",
+                    "maxLength": 5000
+                  },
+                  "sortOrder": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "isPublished": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "question": {
+                              "type": "string"
+                            },
+                            "answer": {
+                              "type": "string"
+                            },
+                            "sortOrder": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "isPublished": {
+                              "type": "boolean"
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/faqs/{id}": {
+      "patch": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "Edit an FAQ (owner)",
+        "operationId": "updateFaq",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "description": "Send at least one field. Use `isPublished` false to hide it without deleting.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "question": {
+                    "type": "string",
+                    "maxLength": 255
+                  },
+                  "answer": {
+                    "type": "string",
+                    "maxLength": 5000
+                  },
+                  "sortOrder": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "isPublished": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "allOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "integer"
+                            },
+                            "question": {
+                              "type": "string"
+                            },
+                            "answer": {
+                              "type": "string"
+                            },
+                            "sortOrder": {
+                              "type": "integer"
+                            }
+                          }
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "isPublished": {
+                              "type": "boolean"
+                            },
+                            "createdAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            },
+                            "updatedAt": {
+                              "type": "string",
+                              "format": "date-time"
+                            }
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Content"
+        ],
+        "summary": "Delete an FAQ (owner)",
+        "operationId": "deleteFaq",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "description": "Removes it for good.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "deleted": {
+                          "type": "boolean"
+                        }
+                      }
                     }
                   }
                 }

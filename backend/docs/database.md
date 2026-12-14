@@ -167,6 +167,7 @@ erDiagram
 | `20261212000023_create_notifications` | `notification_preferences`, `push_tokens`, `notifications` | Per-customer switches for six categories (no row = all on), Expo push tokens (one token, one customer), and the notification records with a `dedupe_key` (unique per customer) and a `push_status` that the push sender uses. |
 | `20261212000024_create_push_tickets` | `push_tickets`, `notifications` (1 column) | What Expo answered for each push (ticket id), checked once about 15 minutes later to find phones that can no longer be reached; and `push_attempts` so a push is given up on after five failed tries. |
 | `20261214000025_create_reviews` | `reviews` | One row per product review or experience rating (`product_id` empty): order, customer, rating 1-5, comment, status `pending`, `approved` or `rejected`, who decided and why. Unique per order and product. Never deleted. |
+| `20261214000026_create_faqs` | `faqs` | Question, answer, `sort_order`, `is_published`. The owner may delete a row for good. |
 
 ## Commands (run in `backend/`)
 
