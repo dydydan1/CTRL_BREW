@@ -170,6 +170,7 @@ erDiagram
 | `20261214000026_create_faqs` | `faqs` | Question, answer, `sort_order`, `is_published`. The owner may delete a row for good. |
 | `20261214000027_create_announcements` | `announcements` | Title, body, kind (shop update, event, new product, important notice), image link, status (`draft`, `scheduled`, `published`, `unpublished`), `publish_at`, `published_at`, `send_push`, `push_sent_at` (the push goes out once). Never deleted. |
 | `20261214000028_add_reporting_indexes` | indexes only | Date indexes the reports use: `order_status_history (to_status, created_at)`, `refunds (status, refunded_at)`, `payments (status, paid_at)`, `orders (created_at)`, `points_transactions (type, created_at)`, `reward_redemptions (status, redeemed_at)`, `users (created_at)`. |
+| `20261214000029_add_audit_action_index` | index only | `audit_logs (action, created_at)` for filtering the audit log by action. |
 
 ## Commands (run in `backend/`)
 

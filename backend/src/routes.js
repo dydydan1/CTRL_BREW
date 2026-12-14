@@ -13,6 +13,7 @@ import { createReviewsAdminRoutes, createReviewsRoutes } from './modules/reviews
 import { createFaqsAdminRoutes, createFaqsMenuRoutes } from './modules/content/faqs.routes.js';
 import { createAnnouncementsAdminRoutes, createAnnouncementsMenuRoutes } from './modules/content/announcements.routes.js';
 import { createAnalyticsRoutes } from './modules/analytics/analytics.routes.js';
+import { createAuditRoutes } from './modules/audit/audit.routes.js';
 import { createNotificationsRoutes } from './modules/notifications/notifications.routes.js';
 import { createGeofenceRoutes } from './modules/geofence/geofence.routes.js';
 import { createPromotionsAdminRoutes, createPromotionsMenuRoutes } from './modules/promotions/promotions.routes.js';
@@ -38,6 +39,7 @@ export function createApiRouter(dependencies) {
   router.use('/announcements', createAnnouncementsMenuRoutes(dependencies));
   router.use('/owner/announcements', createAnnouncementsAdminRoutes(dependencies));
   router.use('/owner/analytics', createAnalyticsRoutes(dependencies));
+  router.use('/owner/audit-logs', createAuditRoutes(dependencies));
   router.use('/notifications', createNotificationsRoutes(dependencies));
   router.use('/geofence', createGeofenceRoutes(dependencies));
   router.use('/redemptions', createRedemptionScanRoutes(dependencies));
