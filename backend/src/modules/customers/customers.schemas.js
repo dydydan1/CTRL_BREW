@@ -28,3 +28,12 @@ export const reactivateSchema = {
   params: idParams,
   body: z.strictObject({ reason: z.string().trim().min(1).max(255).optional() }).default({}),
 };
+
+export const listDeletionsSchema = {
+  query: z.strictObject({ status: z.enum(['pending', 'completed', 'cancelled', 'rejected']).optional(), ...paging }),
+};
+
+export const decideDeletionSchema = {
+  params: idParams,
+  body: z.strictObject({ notes: z.string().trim().min(1).max(500).optional() }).default({}),
+};
