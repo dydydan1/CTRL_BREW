@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.36.0",
+    "version": "0.37.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -10511,6 +10511,402 @@
                                 "type": "integer"
                               },
                               "netCentavos": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/analytics/products": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Best and least selling products (owner)",
+        "operationId": "analyticsProducts",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "description": "From orders completed in the range. Quantity includes free items from promotions. Least selling covers every product still on the menu, so unsold ones show zero.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "range": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "timezone": {
+                          "type": "string"
+                        },
+                        "bestSelling": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "productId": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "quantitySold": {
+                                "type": "integer"
+                              },
+                              "salesCentavos": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        },
+                        "leastSelling": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "productId": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "quantitySold": {
+                                "type": "integer"
+                              },
+                              "salesCentavos": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/analytics/customers": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "New and active customers (owner)",
+        "operationId": "analyticsCustomers",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "description": "New = customer accounts created in the range. Active = customers who placed an order in the range that was not cancelled or rejected. Total excludes anonymised accounts.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "range": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "timezone": {
+                          "type": "string"
+                        },
+                        "newCustomers": {
+                          "type": "integer"
+                        },
+                        "activeCustomers": {
+                          "type": "integer"
+                        },
+                        "totalCustomers": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/analytics/loyalty": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Points and reward redemption performance (owner)",
+        "operationId": "analyticsLoyalty",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "description": "Points earned, redeemed and adjusted in the range, and per reward: requests made in the range (with how they ended so far) and redemptions scanned in the range.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "range": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "timezone": {
+                          "type": "string"
+                        },
+                        "pointsEarned": {
+                          "type": "integer"
+                        },
+                        "pointsRedeemed": {
+                          "type": "integer"
+                        },
+                        "pointsAdjusted": {
+                          "type": "integer"
+                        },
+                        "rewards": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "rewardId": {
+                                "type": "integer"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "requiredPoints": {
+                                "type": "integer"
+                              },
+                              "requested": {
+                                "type": "integer"
+                              },
+                              "expired": {
+                                "type": "integer"
+                              },
+                              "cancelled": {
+                                "type": "integer"
+                              },
+                              "stillActive": {
+                                "type": "integer"
+                              },
+                              "redeemed": {
+                                "type": "integer"
+                              },
+                              "pointsRedeemed": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/analytics/promotions": {
+      "get": {
+        "tags": [
+          "Analytics"
+        ],
+        "summary": "Promotion performance in a date range (owner)",
+        "operationId": "analyticsPromotions",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "description": "Orders that used a promotion and were completed in the range. For all-time figures see /owner/promotions/performance.",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "range": {
+                          "type": "object",
+                          "properties": {
+                            "from": {
+                              "type": "string"
+                            },
+                            "to": {
+                              "type": "string"
+                            }
+                          }
+                        },
+                        "timezone": {
+                          "type": "string"
+                        },
+                        "promotions": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "promotionId": {
+                                "type": "integer"
+                              },
+                              "title": {
+                                "type": "string"
+                              },
+                              "completedOrders": {
+                                "type": "integer"
+                              },
+                              "uniqueCustomers": {
+                                "type": "integer"
+                              },
+                              "grossSalesCentavos": {
+                                "type": "integer"
+                              },
+                              "discountCentavos": {
+                                "type": "integer"
+                              },
+                              "netRevenueCentavos": {
                                 "type": "integer"
                               }
                             }
