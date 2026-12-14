@@ -17,7 +17,11 @@
     "migrate:rollback": "knex migrate:rollback",
     "migrate:rollback:all": "knex migrate:rollback --all",
     "migrate:status": "knex migrate:status",
-    "migrate:make": "knex migrate:make"
+    "migrate:make": "knex migrate:make",
+    "create-owner": "node scripts/create-owner.js",
+    "backup": "node scripts/backup.js",
+    "backup:verify": "node scripts/verify-backup.js",
+    "restore": "node scripts/restore.js"
   },
   "dependencies": {
     "argon2": "^0.45.2",

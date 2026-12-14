@@ -62,6 +62,17 @@ const envSchema = z.object({
   EXPO_PUSH_URL: z.string().default('https://exp.host'),
   // Set to false to stop this server from sending pushes (for example on a second copy of the server).
   PUSH_WORKER_ENABLED: z.enum(['true', 'false']).default('true').transform((value) => value === 'true'),
+
+  // Daily database backup. On by default in production only. See docs/backup.md.
+  BACKUP_ENABLED: z.enum(['true', 'false']).optional().transform((value) => (value === undefined ? undefined : value === 'true')),
+  BACKUP_DIR: z.string().default('backups'),
+  // Philippine hour (0-23) from which today's backup is made.
+  BACKUP_HOUR: z.coerce.number().int().min(0).max(23).default(3),
+  BACKUP_RETENTION_DAYS: z.coerce.number().int().min(1).max(3650).default(14),
+  // The newest backups that are never deleted, whatever their age.
+  BACKUP_MIN_KEEP: z.coerce.number().int().min(1).max(100).default(3),
+  // 64 hex characters (32 bytes). Backups are encrypted when it is set; required in production.
+  BACKUP_ENCRYPTION_KEY: z.string().regex(/^[0-9a-fA-F]{64}$/, 'Must be 64 hex characters.').optional().or(z.literal('').transform(() => undefined)),
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -69,6 +80,12 @@ const parsed = envSchema.safeParse(process.env);
 if (!parsed.success) {
   const problems = parsed.error.issues.map((issue) => `  ${issue.path.join('.')}: ${issue.message}`);
   console.error(`Invalid environment configuration:\n${problems.join('\n')}`);
+  process.exit(1);
+}
+
+parsed.data.BACKUP_ENABLED ??= parsed.data.NODE_ENV === 'production';
+if (parsed.data.NODE_ENV === 'production' && parsed.data.BACKUP_ENABLED && !parsed.data.BACKUP_ENCRYPTION_KEY) {
+  console.error('BACKUP_ENCRYPTION_KEY is required in production when backups are on. Make one with: node -e "console.log(require(\'crypto\').randomBytes(32).toString(\'hex\'))"');
   process.exit(1);
 }
 

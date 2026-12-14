@@ -171,6 +171,7 @@ erDiagram
 | `20261214000027_create_announcements` | `announcements` | Title, body, kind (shop update, event, new product, important notice), image link, status (`draft`, `scheduled`, `published`, `unpublished`), `publish_at`, `published_at`, `send_push`, `push_sent_at` (the push goes out once). Never deleted. |
 | `20261214000028_add_reporting_indexes` | indexes only | Date indexes the reports use: `order_status_history (to_status, created_at)`, `refunds (status, refunded_at)`, `payments (status, paid_at)`, `orders (created_at)`, `points_transactions (type, created_at)`, `reward_redemptions (status, redeemed_at)`, `users (created_at)`. |
 | `20261214000029_add_audit_action_index` | index only | `audit_logs (action, created_at)` for filtering the audit log by action. |
+| `20261214000030_create_login_throttles` | `login_throttles` | Failed password count per email (stored as a hash, whether or not the account exists), the start of the counting window and `locked_until`. Cleared by a successful login. |
 
 ## Commands (run in `backend/`)
 

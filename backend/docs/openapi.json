@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.38.0",
+    "version": "0.39.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -380,7 +380,7 @@
         "summary": "Log in with email and password",
         "operationId": "login",
         "security": [],
-        "description": "Works for customers, staff and the owner. Logging in reactivates an account the customer deactivated themselves; accounts deactivated by the owner, restricted, or pending deletion are refused.",
+        "description": "Works for customers, staff and the owner. Logging in reactivates an account the customer deactivated themselves; accounts deactivated by the owner, restricted, or pending deletion are refused. After 10 wrong passwords for one email within 15 minutes, that email is refused for 15 minutes with 429 `LOGIN_TEMPORARILY_LOCKED` (details.retryAfterSeconds), even with the right password; unknown emails behave the same. A successful login clears the count. The same applies to `/auth/cancel-deletion`.",
         "requestBody": {
           "required": true,
           "content": {

@@ -23,6 +23,7 @@ export default defineConfig({
   test: {
     env: testEnv,
     globalSetup: './tests/globalSetup.js',
+    setupFiles: ['./tests/clearThrottles.js'],
     // Test files share one database, so they run one at a time.
     fileParallelism: false,
   },

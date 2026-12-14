@@ -1,3 +1,4 @@
+import { assertNotLocked, clearFailures, recordFailure } from './loginThrottle.js';
 import { AppError } from '../../utils/AppError.js';
 import { hashPassword, verifyPassword } from '../../utils/passwords.js';
 import { env } from '../../config/env.js';
@@ -50,14 +51,17 @@ function sessionBlocker(user) {
 
 // Returns the user (with role) when the email and password match, else throws the same error for every failure.
 async function checkCredentials(db, email, password) {
+  await assertNotLocked(db, email);
   const user = await repo.findUserWithRoleByEmail(db, email);
   const passwordOk = user
     ? await verifyPassword(user.password_hash, password)
     : (await verifyPassword(await dummyHash(), password), false);
 
   if (!user || !passwordOk || user.status === 'anonymised') {
+    await recordFailure(db, email);
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Incorrect email or password.');
   }
+  await clearFailures(db, email);
   return user;
 }
 
