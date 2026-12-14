@@ -1,6 +1,6 @@
 # Entity relationship diagram
 
-Generated from the real schema (all 32 migrations applied to MySQL 8.4), 40 tables. Only column names, types and keys are shown (PK primary key, FK foreign key, UK unique). Meanings, rules and rollback steps for each table are in [database.md](database.md).
+Generated from the real schema (all 33 migrations applied to MySQL 8.4), 40 tables. Only column names, types and keys are shown (PK primary key, FK foreign key, UK unique). Meanings, rules and rollback steps for each table are in [database.md](database.md).
 
 The diagram is large; open it in a Mermaid viewer (GitHub renders it) and zoom. Money columns are integer centavos. Timestamps are UTC.
 

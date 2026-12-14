@@ -21,7 +21,7 @@ function toAccount(row) {
     createdAt: row.created_at.toISOString(),
     ...(row.role === 'customer' ? {
       customer: {
-        pointsBalance: row.points_balance,
+        pointsBalance: Number(row.points_balance ?? 0),
         nearbyPromotionsOptIn: Boolean(row.nearby_promotions_opt_in),
         locationPermissionState: row.location_permission_state,
       },

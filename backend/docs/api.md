@@ -1,7 +1,7 @@
 # API reference
 
 Base path `/api/v1`. Every response is `{ "data": ... }` or `{ "error": { "code", "message", "details"?, "requestId" } }`.
-The full machine-readable description (request and response shapes, examples) is [openapi.json](openapi.json), version 0.42.0; a test keeps it in step with the real routes. This page is generated from it.
+The full machine-readable description (request and response shapes, examples) is [openapi.json](openapi.json), version 0.43.0; a test keeps it in step with the real routes. This page is generated from it.
 
 "Public" needs no login. "Login" needs a bearer access token; owner, staff and permission limits are in each description.
 
@@ -215,6 +215,7 @@ Owner customer management
 | GET | `/owner/deletion-requests/{id}` | Login | Get a deletion request (owner) |
 | POST | `/owner/deletion-requests/{id}/approve` | Login | Approve a deletion request (owner) |
 | POST | `/owner/deletion-requests/{id}/reject` | Login | Reject a deletion request (owner) |
+| POST | `/owner/customers/{id}/points` | Login | Add or remove points by hand (owner) |
 
 ## Reviews
 

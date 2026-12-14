@@ -1,4 +1,5 @@
 import { refundFailed, refundSucceeded } from '../notifications/events.js';
+import { reverseIfEarned } from '../loyalty/points.service.js';
 import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
 
@@ -32,10 +33,10 @@ export function createRefundsService({ db, xendit }) {
     if (changed === 0) return;
     const payment = await trx('payments').where({ id: refund.payment_id }).first();
     const [{ total }] = await trx('refunds').where({ payment_id: payment.id, status: 'refunded' }).sum({ total: 'amount_centavos' });
-    await trx('orders').where({ id: refund.order_id }).update({
-      payment_status: Number(total) >= payment.amount_centavos ? 'refunded' : 'partially_refunded',
-    });
-    await audit(trx, actor, 'refund.refunded', refund.id, { amountCentavos: refund.amount_centavos }, client);
+    const full = Number(total) >= payment.amount_centavos;
+    await trx('orders').where({ id: refund.order_id }).update({ payment_status: full ? 'refunded' : 'partially_refunded' });
+    const takenBack = full ? await reverseIfEarned(trx, refund.order_id) : 0;
+    await audit(trx, actor, 'refund.refunded', refund.id, { amountCentavos: refund.amount_centavos, ...(takenBack ? { pointsTakenBack: takenBack } : {}) }, client);
     await refundSucceeded(trx, refund);
   }
 

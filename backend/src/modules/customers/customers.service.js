@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { balanceColumn, balanceOf } from '../loyalty/points.service.js';
 import { revokeAllRefreshTokens } from '../auth/auth.repository.js';
 import { view as orderView } from '../orders/orders.view.js';
 
@@ -12,7 +13,7 @@ const toListItem = (row) => ({
   mobileNumber: row.mobile_number,
   status: row.status,
   deactivatedBy: row.deactivated_by,
-  pointsBalance: row.points_balance ?? 0,
+  pointsBalance: Number(row.points_balance ?? 0),
   createdAt: row.created_at.toISOString(),
   lastLoginAt: row.last_login_at ? row.last_login_at.toISOString() : null,
 });
@@ -23,7 +24,7 @@ export function createCustomersService({ db }) {
     .where('r.code', 'customer');
 
   async function mustFind(conn, id, { forUpdate = false } = {}) {
-    const query = customers(conn).where('u.id', id).select('u.*', 'cp.points_balance', 'cp.nearby_promotions_opt_in', 'cp.location_permission_state');
+    const query = customers(conn).where('u.id', id).select('u.*', balanceColumn(conn), 'cp.nearby_promotions_opt_in', 'cp.location_permission_state');
     const row = await (forUpdate ? query.forUpdate() : query).first();
     if (!row) throw new AppError(404, 'CUSTOMER_NOT_FOUND', 'Customer not found.');
     return row;
@@ -47,7 +48,7 @@ export function createCustomersService({ db }) {
 
   return {
     async list({ search, status, limit, offset }) {
-      const query = customers().select('u.*', 'cp.points_balance');
+      const query = customers().select('u.*', balanceColumn(db));
       if (status) query.where('u.status', status);
       if (search) {
         query.where((q) => q.whereRaw('u.full_name LIKE ?', [like(search)]).orWhereRaw('u.email LIKE ?', [like(search)])
@@ -93,7 +94,7 @@ export function createCustomersService({ db }) {
       const rows = await db('points_transactions as t').leftJoin('orders as o', 'o.id', 't.order_id')
         .where('t.user_id', id).orderBy('t.id', 'desc').limit(limit).offset(offset).select('t.*', 'o.order_number');
       return {
-        balance: row.points_balance ?? 0,
+        balance: Number(row.points_balance ?? 0),
         items: rows.map((t) => ({
           id: t.id, type: t.type, points: t.points, orderNumber: t.order_number, note: t.note, createdAt: t.created_at.toISOString(),
         })),
@@ -118,6 +119,23 @@ export function createCustomersService({ db }) {
     },
 
     // Temporarily blocks the account. The customer cannot reactivate it by logging in, because the owner did it.
+    // Owner correction of a customer's points. Never takes the balance below zero.
+    async adjustPoints(actor, id, { points, reason }, client) {
+      return db.transaction(async (trx) => {
+        const row = await mustFind(trx, id, { forUpdate: true });
+        if (!['active', 'restricted', 'deactivated'].includes(row.status)) {
+          throw new AppError(409, 'INVALID_ACCOUNT_STATE', `This account is ${row.status}, so its points cannot be changed.`);
+        }
+        const before = await balanceOf(trx, id);
+        if (before + points < 0) throw new AppError(409, 'NOT_ENOUGH_POINTS', `The customer has ${before} points, so ${-points} cannot be taken away.`);
+        await trx('points_transactions').insert({ user_id: id, type: 'adjust', points, note: reason });
+        await recordAudit(trx, {
+          actor, action: 'customer.points_adjust', entityType: 'user', entityId: id, metadata: { points, reason, balanceBefore: before, balanceAfter: before + points }, ...client,
+        });
+        return { balance: before + points };
+      });
+    },
+
     deactivate(actor, id, { reason }, client) {
       return changeStatus.call(this, actor, id, { from: ['active'], to: 'deactivated', deactivatedBy: 'owner', action: 'customer.deactivate', reason }, client);
     },

@@ -48,6 +48,7 @@ All 40 tables and their relationships are in the generated diagram [erd.md](erd.
 | `20261214000030_create_login_throttles` | `login_throttles` | Failed password count per email (stored as a hash, whether or not the account exists), the start of the counting window and `locked_until`. Cleared by a successful login. |
 | `20261214000031_create_special_days` | `special_days` | One row per Philippine date that differs from the weekly hours: closed all day (holiday) or special open and close times, with a reason and who set it. Replaces that weekday's normal window for that date only. |
 | `20261214000032_add_order_item_note` | `order_items` (1 column) | `note`, up to 140 characters, the customer's instruction for that line (for example "less ice"). Plain text, empty when none. |
+| `20261214000033_add_points_reverse_type` | `points_transactions.type` | Adds `reverse`: takes back the points of a fully refunded order, once per order (the unique `(order_id, type)` covers it), never more than the customer still has. `adjust` is the owner's manual correction with a reason in `note`. |
 
 ## Commands (run in `backend/`)
 

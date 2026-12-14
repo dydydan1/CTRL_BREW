@@ -29,6 +29,15 @@ export const reactivateSchema = {
   body: z.strictObject({ reason: z.string().trim().min(1).max(255).optional() }).default({}),
 };
 
+// A manual correction: positive adds, negative removes. The reason is kept in the history and the audit log.
+export const adjustPointsSchema = {
+  params: idParams,
+  body: z.strictObject({
+    points: z.number().int().refine((n) => n !== 0, 'Points cannot be 0.').refine((n) => Math.abs(n) <= 1000, 'At most 1000 points at a time.'),
+    reason: z.string().trim().min(1, 'Say why.').max(200),
+  }),
+};
+
 export const listDeletionsSchema = {
   query: z.strictObject({ status: z.enum(['pending', 'completed', 'cancelled', 'rejected']).optional(), ...paging }),
 };

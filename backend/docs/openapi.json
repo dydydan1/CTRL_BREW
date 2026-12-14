@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.42.0",
+    "version": "0.43.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -4587,7 +4587,7 @@
             "bearerAuth": []
           }
         ],
-        "description": "Starts as pending_refund. Leave out amountCentavos to refund what is still refundable. Pending, processing and refunded amounts all count, so the same money cannot be refunded twice. Errors: 409 PAYMENT_NOT_REFUNDABLE, 409 REFUND_AMOUNT_TOO_HIGH.",
+        "description": "Starts as pending_refund. Leave out amountCentavos to refund what is still refundable. Pending, processing and refunded amounts all count, so the same money cannot be refunded twice. Errors: 409 PAYMENT_NOT_REFUNDABLE, 409 REFUND_AMOUNT_TOO_HIGH. When a refund makes the payment fully refunded, the points that order earned are taken back once (never below a zero balance). A partial refund keeps them.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4912,7 +4912,8 @@
                             "enum": [
                               "earn",
                               "redeem",
-                              "adjust"
+                              "adjust",
+                              "reverse"
                             ]
                           },
                           "points": {
@@ -12183,6 +12184,127 @@
           },
           "404": {
             "description": "No special day on that date",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/customers/{id}/points": {
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Add or remove points by hand (owner)",
+        "operationId": "adjustCustomerPoints",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "description": "Positive adds, negative removes, up to 1000 at a time. A reason is required and is kept in the points history and the audit log. The balance never goes below zero (409 NOT_ENOUGH_POINTS).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "points",
+                  "reason"
+                ],
+                "properties": {
+                  "points": {
+                    "type": "integer",
+                    "example": 10
+                  },
+                  "reason": {
+                    "type": "string",
+                    "example": "Birthday gift"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Done",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "balance": {
+                          "type": "integer"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not the owner",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Customer not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Not enough points, or the account cannot be changed",
             "content": {
               "application/json": {
                 "schema": {

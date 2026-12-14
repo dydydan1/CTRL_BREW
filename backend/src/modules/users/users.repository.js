@@ -1,3 +1,5 @@
+import { balanceColumn } from '../loyalty/points.service.js';
+
 export function findAccount(db, id) {
   return db('users as u')
     .join('roles as r', 'r.id', 'u.role_id')
@@ -6,7 +8,7 @@ export function findAccount(db, id) {
     .first(
       'u.id', 'u.full_name', 'u.email', 'u.email_verified_at', 'u.mobile_number', 'u.mobile_verified_at',
       'u.preferred_language', 'u.profile_photo_url', 'u.created_at', 'r.code as role',
-      'cp.points_balance', 'cp.nearby_promotions_opt_in', 'cp.location_permission_state',
+      balanceColumn(db), 'cp.nearby_promotions_opt_in', 'cp.location_permission_state',
     );
 }
 

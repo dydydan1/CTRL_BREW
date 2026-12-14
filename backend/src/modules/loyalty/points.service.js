@@ -19,6 +19,26 @@ export async function awardIfEligible(trx, orderId) {
   return true;
 }
 
+// The balance is always the sum of the ledger. (customer_profiles.points_balance is not kept up to date and is not used.)
+// Use as a select column; `u` must be the users table alias in the query.
+export const balanceColumn = (conn) => conn.raw('(SELECT COALESCE(SUM(points), 0) FROM points_transactions WHERE user_id = u.id) AS points_balance');
+
+// Called when an order has been fully refunded. Takes back the points that order earned, once, but never more than the
+// customer still has: a balance never goes below zero. Safe to call twice.
+export async function reverseIfEarned(trx, orderId) {
+  const order = await trx('orders').where({ id: orderId }).first('id', 'user_id', 'order_number');
+  await trx('users').where({ id: order.user_id }).forUpdate().first('id');
+  const earned = await trx('points_transactions').where({ order_id: orderId, type: 'earn' }).first('points');
+  if (!earned) return 0;
+  if (await trx('points_transactions').where({ order_id: orderId, type: 'reverse' }).first('id')) return 0;
+  const take = Math.min(earned.points, await balanceOf(trx, order.user_id));
+  if (take <= 0) return 0;
+  await trx('points_transactions').insert({
+    user_id: order.user_id, type: 'reverse', points: -take, order_id: orderId, note: `Refund of order ${order.order_number}`,
+  });
+  return take;
+}
+
 export async function balanceOf(conn, userId) {
   const [{ total }] = await conn('points_transactions').where({ user_id: userId }).sum({ total: 'points' });
   return Number(total ?? 0);

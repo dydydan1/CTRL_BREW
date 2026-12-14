@@ -2,7 +2,7 @@ import { Router } from 'express';
 import { authenticate, requirePermission } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { createCustomersService } from './customers.service.js';
-import { idParams, listCustomersSchema, pagedSchema, reactivateSchema, reasonSchema } from './customers.schemas.js';
+import { adjustPointsSchema, idParams, listCustomersSchema, pagedSchema, reactivateSchema, reasonSchema } from './customers.schemas.js';
 
 // Owner only (customers.manage).
 export function createCustomersAdminRoutes({ db }) {
@@ -21,6 +21,10 @@ export function createCustomersAdminRoutes({ db }) {
   });
   router.get('/:id/redemptions', validate(pagedSchema), async (req, res) => {
     res.json({ data: await customers.redemptions(req.validated.params.id, req.validated.query) });
+  });
+
+  router.post('/:id/points', validate(adjustPointsSchema), async (req, res) => {
+    res.status(201).json({ data: await customers.adjustPoints(req.user, req.validated.params.id, req.validated.body, clientInfo(req)) });
   });
 
   router.post('/:id/deactivate', validate(reasonSchema), async (req, res) => {
