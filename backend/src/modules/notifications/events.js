@@ -100,6 +100,31 @@ export async function pointsEarned(conn, orderId, points) {
   });
 }
 
+export async function pointsReversed(conn, orderId, points) {
+  const order = await orderOf(conn, orderId);
+  await send(conn, order.user_id, {
+    category: 'loyalty', key: `points:${orderId}:reversed`, data: { type: 'points', orderId, points: -points },
+    text: {
+      title: { en: 'Points taken back', fil: 'Binawi ang points' },
+      body: { en: `${points} points were taken back because order ${order.order_number} was refunded.`, fil: `Binawi ang ${points} points dahil na-refund ang order ${order.order_number}.` },
+    },
+  });
+}
+
+// `points` is signed: positive added, negative removed. The reason is what the owner wrote.
+export async function pointsAdjusted(conn, userId, transactionId, points, reason) {
+  const n = Math.abs(points);
+  await send(conn, userId, {
+    category: 'loyalty', key: `points-adjust:${transactionId}`, data: { type: 'points', points },
+    text: {
+      title: { en: 'Your points were updated', fil: 'Na-update ang points mo' },
+      body: points > 0
+        ? withReason(reason, `${n} points were added to your account.`, `Nadagdagan ng ${n} points ang account mo.`)
+        : withReason(reason, `${n} points were removed from your account.`, `Nabawasan ng ${n} points ang account mo.`),
+    },
+  });
+}
+
 export async function rewardRedeemed(conn, userId, redemptionId, rewardName, points) {
   await send(conn, userId, {
     category: 'rewards', key: `redemption:${redemptionId}:redeemed`, data: { type: 'reward', redemptionId },

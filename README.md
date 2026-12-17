@@ -49,4 +49,4 @@ Money is whole centavos. Times are stored in UTC and business rules use Asia/Man
 | `npm run create-owner` | Create the first owner account |
 | `npm run migrate:latest` / `migrate:status` / `migrate:rollback` | Database migrations |
 | `npm run backup` / `backup:verify` / `restore` | Backups (see backup.md) |
-| `npm test` | 491 tests against a real MySQL |
+| `npm test` | 493 tests against a real MySQL |

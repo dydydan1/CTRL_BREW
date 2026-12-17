@@ -137,3 +137,36 @@ describe('manual points adjustment', () => {
     expect((await adjust(owner, owner.id, { points: 5, reason: 'x' })).status).toBe(404);
   });
 });
+
+describe('the customer is told', () => {
+  const inbox = (customer) => db('notifications').where({ user_id: customer.id }).orderBy('id').select('category', 'title', 'body');
+
+  it('when points are taken back for a full refund, but not for a partial one', async () => {
+    const owner = await loginAs('owner');
+    const customer = await loginAs('customer');
+    const { paymentId } = await paidOrder(customer.id);
+    await refund(owner, paymentId, 4000);
+    expect((await inbox(customer)).filter((n) => n.title === 'Points taken back')).toHaveLength(0);
+    await refund(owner, paymentId);
+    const told = (await inbox(customer)).filter((n) => n.title === 'Points taken back');
+    expect(told).toHaveLength(1);
+    expect(told[0]).toMatchObject({ category: 'loyalty' });
+    expect(told[0].body).toMatch(/^5 points were taken back because order T-/);
+  });
+
+  it('when the owner adds or removes points, with the reason, in the customer\'s language', async () => {
+    const owner = await loginAs('owner');
+    const customer = await loginAs('customer');
+    await request(app).post(`/api/v1/owner/customers/${customer.id}/points`).set(owner.headers).send({ points: 10, reason: 'Birthday gift' });
+    await request(app).post(`/api/v1/owner/customers/${customer.id}/points`).set(owner.headers).send({ points: -4, reason: 'Counting mistake' });
+    let list = await inbox(customer);
+    expect(list.map((n) => n.body)).toEqual(['10 points were added to your account. Reason: Birthday gift', '4 points were removed from your account. Reason: Counting mistake']);
+    await db('users').where({ id: customer.id }).update({ preferred_language: 'fil' });
+    await request(app).post(`/api/v1/owner/customers/${customer.id}/points`).set(owner.headers).send({ points: 1, reason: 'Salamat' });
+    list = await inbox(customer);
+    expect(list.at(-1).body).toBe('Nadagdagan ng 1 points ang account mo. Dahilan: Salamat');
+    const refused = await request(app).post(`/api/v1/owner/customers/${customer.id}/points`).set(owner.headers).send({ points: -500, reason: 'Too much' });
+    expect(refused.status).toBe(409);
+    expect(await inbox(customer)).toHaveLength(3); // a refused change tells nobody
+  });
+});

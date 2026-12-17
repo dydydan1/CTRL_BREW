@@ -1,4 +1,4 @@
-import { pointsEarned } from '../notifications/events.js';
+import { pointsEarned, pointsReversed } from '../notifications/events.js';
 
 export const POINTS_PER_ORDER = 5;
 
@@ -36,6 +36,7 @@ export async function reverseIfEarned(trx, orderId) {
   await trx('points_transactions').insert({
     user_id: order.user_id, type: 'reverse', points: -take, order_id: orderId, note: `Refund of order ${order.order_number}`,
   });
+  await pointsReversed(trx, orderId, take);
   return take;
 }
 

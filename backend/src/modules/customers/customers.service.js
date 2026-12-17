@@ -1,5 +1,6 @@
 import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
+import { pointsAdjusted } from '../notifications/events.js';
 import { balanceColumn, balanceOf } from '../loyalty/points.service.js';
 import { revokeAllRefreshTokens } from '../auth/auth.repository.js';
 import { view as orderView } from '../orders/orders.view.js';
@@ -128,7 +129,8 @@ export function createCustomersService({ db }) {
         }
         const before = await balanceOf(trx, id);
         if (before + points < 0) throw new AppError(409, 'NOT_ENOUGH_POINTS', `The customer has ${before} points, so ${-points} cannot be taken away.`);
-        await trx('points_transactions').insert({ user_id: id, type: 'adjust', points, note: reason });
+        const [transactionId] = await trx('points_transactions').insert({ user_id: id, type: 'adjust', points, note: reason });
+        await pointsAdjusted(trx, id, transactionId, points, reason);
         await recordAudit(trx, {
           actor, action: 'customer.points_adjust', entityType: 'user', entityId: id, metadata: { points, reason, balanceBefore: before, balanceAfter: before + points }, ...client,
         });
