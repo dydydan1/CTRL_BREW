@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Top G Fog and Brew API",
-    "version": "0.43.0",
+    "version": "0.44.0",
     "description": "Backend API for the customer app, staff app and owner dashboard.\n\nConventions that apply to every endpoint:\n\n- All endpoints are under `/api/v1`.\n- Success responses are `{ \"data\": ... }`. Error responses are `{ \"error\": { \"code\", \"message\", \"details\"?, \"requestId\" } }`.\n- Clients should branch on `error.code`, never on `error.message`, which is for people.\n- Every response carries an `X-Request-Id` header. Clients may send their own (letters, digits, `_` and `-`, at most 64 characters).\n- Timestamps are ISO 8601 strings in UTC. Apps convert to Asia/Manila for display.\n- Money amounts are integers in centavos (PHP 120.50 is `12050`).\n- Request bodies are JSON, at most 100 kb.\n- Requests under `/api` are rate limited per IP. Limits are reported in the `RateLimit` and `RateLimit-Policy` headers.\n\nAuthenticated endpoints need `Authorization: Bearer <accessToken>`. Access tokens last 15 minutes; when a request returns `TOKEN_EXPIRED`, call `/auth/refresh` with the refresh token and retry. Each refresh token works once."
   },
   "servers": [
@@ -12305,6 +12305,94 @@
           },
           "409": {
             "description": "Not enough points, or the account cannot be changed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/orders/{id}/online/check": {
+      "post": {
+        "tags": [
+          "Payments"
+        ],
+        "summary": "Check an online payment with Xendit (customer)",
+        "operationId": "checkOnlinePayment",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "description": "For the customer's own order. Asks Xendit for the real status of the open GCash or Maya payment and records it, the same way the webhook would. Use it when the webhook cannot reach the server, for example in development. Repeating it is safe.",
+        "responses": {
+          "200": {
+            "description": "Status after checking",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "paymentId": {
+                          "type": "integer"
+                        },
+                        "status": {
+                          "type": "string",
+                          "example": "pending"
+                        },
+                        "providerStatus": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "example": "SUCCEEDED"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Not signed in",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a customer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No online payment waiting for this order, or not your order",
             "content": {
               "application/json": {
                 "schema": {

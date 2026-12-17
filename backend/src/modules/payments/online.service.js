@@ -17,6 +17,40 @@ const publicView = (row) => ({
 export function createOnlineService({ db, xendit }) {
   const { client } = xendit;
 
+  // Asks Xendit for the real status and moves the payment on if it has finished. Safe to repeat.
+  async function settle(payment, now, data) {
+    const real = await client.getPaymentRequest(payment.provider_reference);
+      const outcome = { SUCCEEDED: 'paid', FAILED: 'failed', EXPIRED: 'expired', CANCELED: 'expired' }[real.status];
+      if (!outcome) return { handled: true, status: real.status };
+
+      await db.transaction(async (trx) => {
+        const order = await trx('orders').where({ id: payment.order_id }).forUpdate().first();
+        // Only the first webhook can move a payment out of pending; a repeat changes nothing.
+        const changed = await trx('payments').where({ id: payment.id, status: 'pending' }).update({
+          status: outcome,
+          paid_at: outcome === 'paid' ? now : null,
+          provider_payment_id: data.payment_id ?? real.latestPaymentId,
+          failure_code: outcome === 'paid' ? null : (data.failure_code ?? real.failureCode),
+        });
+        if (changed === 0) return;
+        if (outcome !== 'paid') {
+          await paymentNotCompleted(trx, order.id, payment.id);
+          return;
+        }
+
+        if (order.payment_status === 'unpaid') {
+          await trx('orders').where({ id: order.id }).update({ payment_status: 'paid' });
+          await paymentPaid(trx, order.id, payment.id);
+          await awardIfEligible(trx, order.id);
+          await recordAudit(trx, { actor: SYSTEM, action: 'payment.online_paid', entityType: 'order', entityId: order.id, metadata: { paymentId: payment.id } });
+        } else {
+          // Paid twice (for example cash was taken while the customer paid online): flag it for a refund.
+          await recordAudit(trx, { actor: SYSTEM, action: 'payment.paid_twice', entityType: 'order', entityId: order.id, metadata: { paymentId: payment.id } });
+        }
+      });
+    return { handled: true, status: real.status };
+  }
+
   return {
     // Customer starts a GCash or Maya payment; the answer holds the link to open.
     async start(user, orderId, method, now = new Date()) {
@@ -72,36 +106,18 @@ export function createOnlineService({ db, xendit }) {
       if (!payment?.provider_reference) return { handled: false };
       if (payment.status !== 'pending') return { handled: true, duplicate: true };
 
-      const real = await client.getPaymentRequest(payment.provider_reference);
-      const outcome = { SUCCEEDED: 'paid', FAILED: 'failed', EXPIRED: 'expired', CANCELED: 'expired' }[real.status];
-      if (!outcome) return { handled: true, status: real.status };
+      return settle(payment, now, data);
+    },
 
-      await db.transaction(async (trx) => {
-        const order = await trx('orders').where({ id: payment.order_id }).forUpdate().first();
-        // Only the first webhook can move a payment out of pending; a repeat changes nothing.
-        const changed = await trx('payments').where({ id: payment.id, status: 'pending' }).update({
-          status: outcome,
-          paid_at: outcome === 'paid' ? now : null,
-          provider_payment_id: data.payment_id ?? real.latestPaymentId,
-          failure_code: outcome === 'paid' ? null : (data.failure_code ?? real.failureCode),
-        });
-        if (changed === 0) return;
-        if (outcome !== 'paid') {
-          await paymentNotCompleted(trx, order.id, payment.id);
-          return;
-        }
-
-        if (order.payment_status === 'unpaid') {
-          await trx('orders').where({ id: order.id }).update({ payment_status: 'paid' });
-          await paymentPaid(trx, order.id, payment.id);
-          await awardIfEligible(trx, order.id);
-          await recordAudit(trx, { actor: SYSTEM, action: 'payment.online_paid', entityType: 'order', entityId: order.id, metadata: { paymentId: payment.id } });
-        } else {
-          // Paid twice (for example cash was taken while the customer paid online): flag it for a refund.
-          await recordAudit(trx, { actor: SYSTEM, action: 'payment.paid_twice', entityType: 'order', entityId: order.id, metadata: { paymentId: payment.id } });
-        }
-      });
-      return { handled: true, status: real.status };
+    // The customer asks "did my payment go through?" without waiting for the webhook. The real status comes from Xendit.
+    async check(user, orderId, now = new Date()) {
+      const payment = await db('payments as p').join('orders as o', 'o.id', 'p.order_id')
+        .where({ 'p.order_id': orderId, 'o.user_id': user.id, 'p.provider': 'xendit', 'p.status': 'pending' })
+        .orderBy('p.id', 'desc').first('p.*');
+      if (!payment?.provider_reference) throw new AppError(404, 'NO_OPEN_PAYMENT', 'There is no online payment waiting for this order.');
+      const result = await settle(payment, now, {});
+      const current = await db('payments').where({ id: payment.id }).first('status');
+      return { paymentId: payment.id, status: current.status, providerStatus: result.status ?? null };
     },
   };
 }

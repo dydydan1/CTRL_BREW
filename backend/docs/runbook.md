@@ -10,7 +10,7 @@ For the person who deploys and looks after the backend. Commands run in `backend
 | `.env` | Copy `.env.example`; never commit it. Set `NODE_ENV=production`. |
 | Database | `DB_SSL=true`. The server refuses to start in production with `DB_ALLOW_PUBLIC_KEY_RETRIEVAL=true`. |
 | Secrets | `JWT_ACCESS_SECRET`: a new random value (`node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`). Never reuse the development value. |
-| Email | `EMAIL_TRANSPORT=log` is refused in production. A real email provider is still to be chosen and wired in. |
+| Email | `EMAIL_TRANSPORT=log` is refused in production. Set `EMAIL_TRANSPORT=smtp`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` and `EMAIL_FROM` from your email service's SMTP page (any provider works). The sender address must be one the provider has verified for your domain. If a send fails, the customer sees "We could not send the email right now" (502 `EMAIL_UNAVAILABLE`) and the details are in the log. |
 | Proxy | Behind one reverse proxy or load balancer set `TRUST_PROXY=1`, otherwise rate limits see only the proxy's address. Serve only over HTTPS. |
 | CORS | `CORS_ORIGINS` lists only the owner dashboard's real address. |
 | Backups | `BACKUP_ENCRYPTION_KEY` is required (see [backup.md](backup.md)). Keep the key off the server. |
@@ -75,4 +75,4 @@ See [backup.md](backup.md). Run the restore drill once on the production host be
 
 ## 9. Known gaps to close before launch
 
-Real email provider, real Xendit sandbox and Expo tests, card payments, SMS (change mobile), image storage, off-machine backup copy and failure alert, separate database users so audit rows cannot be edited, holidays and special closures.
+Real Xendit sandbox and Expo tests, card payments, SMS (change mobile), image storage, off-machine backup copy and failure alert, separate database users so audit rows cannot be edited, holidays and special closures.

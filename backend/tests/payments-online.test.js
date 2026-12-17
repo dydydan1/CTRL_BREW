@@ -247,3 +247,30 @@ describe('the Xendit client', () => {
     expect(JSON.stringify(error)).not.toContain('xnd_development_secret');
   });
 });
+
+describe('checking a payment without the webhook', () => {
+  const check = (headers, id) => request(app).post(`/api/v1/payments/orders/${id}/online/check`).set(headers).send({});
+
+  it('asks Xendit for the real status and marks the order paid once the customer has paid', async () => {
+    const { customer, order } = await confirmedOrder();
+    const started = await pay(customer, order.id);
+    fake.state.status = 'SUCCEEDED';
+    const res = await check(customer.headers, order.id);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ paymentId: started.body.data.paymentId, status: 'paid', providerStatus: 'SUCCEEDED' });
+    expect((await db('orders').where({ id: order.id }).first('payment_status')).payment_status).toBe('paid');
+    const again = await check(customer.headers, order.id);
+    expect(again.status).toBe(404);
+    expect(again.body.error.code).toBe('NO_OPEN_PAYMENT');
+  });
+
+  it('keeps the payment pending while Xendit still waits, and refuses someone else', async () => {
+    const { customer, order } = await confirmedOrder();
+    await pay(customer, order.id);
+    const other = await loginAs('customer', 'other-checker@example.com');
+    expect((await check(other.headers, order.id)).status).toBe(404);
+    const res = await check(customer.headers, order.id);
+    expect(res.body.data).toMatchObject({ status: 'pending', providerStatus: 'REQUIRES_ACTION' });
+    expect((await db('orders').where({ id: order.id }).first('payment_status')).payment_status).toBe('unpaid');
+  });
+});

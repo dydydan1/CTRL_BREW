@@ -45,7 +45,13 @@ const envSchema = z.object({
   REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().positive().default(30),
 
   // 'log' writes emails to the server log instead of sending them. A real provider comes later.
-  EMAIL_TRANSPORT: z.enum(['log']).default('log'),
+  EMAIL_TRANSPORT: z.enum(['log', 'smtp']).default('log'),
+  // Needed when EMAIL_TRANSPORT=smtp. Port 465 uses SMTP_SECURE=true; port 587 uses false (the connection upgrades itself).
+  SMTP_HOST: optionalText(),
+  SMTP_PORT: z.coerce.number().int().positive().default(587),
+  SMTP_SECURE: booleanFlag.default(false),
+  SMTP_USER: optionalText(),
+  SMTP_PASSWORD: optionalText(),
   EMAIL_FROM: z.string().default('Top G Fog and Brew <no-reply@localhost>'),
 
   // Xendit. Use the TEST keys while developing. Leave empty to switch online payments off (cash still works).
@@ -91,6 +97,11 @@ if (parsed.data.NODE_ENV === 'production' && parsed.data.BACKUP_ENABLED && !pars
 
 if (parsed.data.NODE_ENV === 'production' && parsed.data.DB_ALLOW_PUBLIC_KEY_RETRIEVAL) {
   console.error('DB_ALLOW_PUBLIC_KEY_RETRIEVAL must not be enabled in production. Use DB_SSL=true.');
+  process.exit(1);
+}
+
+if (parsed.data.EMAIL_TRANSPORT === 'smtp' && !(parsed.data.SMTP_HOST && parsed.data.SMTP_USER && parsed.data.SMTP_PASSWORD)) {
+  console.error('EMAIL_TRANSPORT=smtp needs SMTP_HOST, SMTP_USER and SMTP_PASSWORD.');
   process.exit(1);
 }
 

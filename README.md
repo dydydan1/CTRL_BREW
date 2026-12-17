@@ -31,7 +31,7 @@ Every response is either `{ "data": ... }` or `{ "error": { "code", "message", "
 
 | Document | Contents |
 | --- | --- |
-| [backend/docs/api.md](backend/docs/api.md) | Every endpoint (142) by area, with who may call it |
+| [backend/docs/api.md](backend/docs/api.md) | Every endpoint (143) by area, with who may call it |
 | [backend/docs/openapi.json](backend/docs/openapi.json) | Full OpenAPI description with request and response shapes |
 | [backend/docs/erd.md](backend/docs/erd.md) | Entity relationship diagram of all 40 tables |
 | [backend/docs/database.md](backend/docs/database.md) | What each of the 33 migrations adds, conventions, rollback steps |
@@ -49,4 +49,4 @@ Money is whole centavos. Times are stored in UTC and business rules use Asia/Man
 | `npm run create-owner` | Create the first owner account |
 | `npm run migrate:latest` / `migrate:status` / `migrate:rollback` | Database migrations |
 | `npm run backup` / `backup:verify` / `restore` | Backups (see backup.md) |
-| `npm test` | 485 tests against a real MySQL |
+| `npm test` | 491 tests against a real MySQL |

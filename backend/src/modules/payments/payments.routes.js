@@ -58,6 +58,11 @@ export function createPaymentsRoutes({ db, xendit }) {
     res.status(201).json({ data: await online.start(req.user, req.validated.params.id, req.validated.body.method) });
   });
 
+  // Customer asks Xendit directly whether the payment went through (works without the webhook).
+  router.post('/orders/:id/online/check', requireRole('customer'), validate({ params: idParams }), async (req, res) => {
+    res.json({ data: await online.check(req.user, req.validated.params.id) });
+  });
+
   // Needs payments.verify_cash (staff and owner).
   router.post('/orders/:id/cash', requirePermission(db, 'payments.verify_cash'), validate({ params: idParams }), async (req, res) => {
     res.status(201).json({ data: await cash.verify(req.user, req.validated.params.id, { ipAddress: req.ip, requestId: req.id }) });

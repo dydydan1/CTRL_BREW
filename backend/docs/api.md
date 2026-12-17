@@ -1,7 +1,7 @@
 # API reference
 
 Base path `/api/v1`. Every response is `{ "data": ... }` or `{ "error": { "code", "message", "details"?, "requestId" } }`.
-The full machine-readable description (request and response shapes, examples) is [openapi.json](openapi.json), version 0.43.0; a test keeps it in step with the real routes. This page is generated from it.
+The full machine-readable description (request and response shapes, examples) is [openapi.json](openapi.json), version 0.44.0; a test keeps it in step with the real routes. This page is generated from it.
 
 "Public" needs no login. "Login" needs a bearer access token; owner, staff and permission limits are in each description.
 
@@ -140,6 +140,7 @@ Payments. Cash verification by staff now; online payments (Xendit) follow.
 | GET | `/payments/refunds/{id}` | Login | One refund (owner) |
 | POST | `/payments/refunds/{id}/process` | Login | Send an online refund to Xendit (owner) |
 | POST | `/payments/refunds/{id}/complete-cash` | Login | Confirm cash was handed back (owner) |
+| POST | `/payments/orders/{id}/online/check` | Login | Check an online payment with Xendit (customer) |
 
 ## Loyalty
 
