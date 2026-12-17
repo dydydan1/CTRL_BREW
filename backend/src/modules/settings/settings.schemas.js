@@ -62,3 +62,8 @@ export const setSpecialDaySchema = {
 };
 
 export const removeSpecialDaySchema = { params: specialDayParams };
+
+// This year or next only, so a typo cannot fill the calendar with far-off dates.
+export const importHolidaysSchema = {
+  body: z.strictObject({ year: z.number().int().min(new Date().getFullYear()).max(new Date().getFullYear() + 1) }),
+};

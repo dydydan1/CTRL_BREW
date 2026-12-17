@@ -1,6 +1,7 @@
 import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { localDate } from './schedule.js';
+import { philippineHolidays } from './holidays.js';
 
 const hhmm = (value) => (value ? String(value).slice(0, 5) : null);
 
@@ -71,6 +72,23 @@ export function createSettingsService({ db }) {
         await trx('special_days').insert({ day: date, ...row }).onConflict('day').merge();
         await recordAudit(trx, { actor, action: 'settings.special_day_set', entityType: 'special_day', entityId: date, metadata: { date, ...body }, ...client });
         return read(trx);
+      });
+    },
+
+    // Closes the shop on each Philippine holiday of the year. Never overwrites a date the owner already set; skips past dates.
+    async importHolidays(actor, year, client) {
+      return db.transaction(async (trx) => {
+        const { timezone } = await trx('business_settings').where({ id: 1 }).first('timezone');
+        const today = localDate(new Date(), timezone);
+        const existing = new Set((await trx('special_days').select(trx.raw("DATE_FORMAT(day, '%Y-%m-%d') AS date"))).map((r) => r.date));
+        const added = []; let skippedExisting = 0; let skippedPast = 0;
+        for (const h of philippineHolidays(year)) {
+          if (h.date < today) skippedPast += 1;
+          else if (existing.has(h.date)) skippedExisting += 1;
+          else { await trx('special_days').insert({ day: h.date, is_open: false, reason: h.reason, created_by: actor.id }); added.push(h); }
+        }
+        await recordAudit(trx, { actor, action: 'settings.holidays_import', entityType: 'special_day', metadata: { year, added: added.length, skippedExisting, skippedPast }, ...client });
+        return { year, added, skippedExisting, skippedPast, ...(await read(trx)) };
       });
     },
 

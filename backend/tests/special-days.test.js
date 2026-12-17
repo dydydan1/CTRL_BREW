@@ -91,3 +91,33 @@ describe('special days', () => {
     expect(await db('audit_logs').whereIn('action', ['settings.special_day_set', 'settings.special_day_remove']).pluck('action')).toHaveLength(2);
   });
 });
+
+describe('holiday import', () => {
+  const year = Number(manilaDate(0).slice(0, 4)) + 1; // next year: nothing is in the past
+  const imp = (headers, body) => request(app).post('/api/v1/settings/special-days/import-holidays').set(headers).send(body);
+
+  it('adds the holidays, works out Holy Week, and keeps what the owner already set', async () => {
+    const owner = await loginAs('owner');
+    await put(owner, `${year}-12-25`, { isOpen: true, openTime: '10:00', closeTime: '14:00', reason: 'Half day Christmas' });
+    const res = await imp(owner, { year });
+    expect(res.status).toBe(201);
+    const dates = res.body.data.added.map((h) => h.date);
+    expect(dates).toContain(`${year}-01-01`);
+    expect(dates).not.toContain(`${year}-12-25`);
+    expect(res.body.data.skippedExisting).toBe(1);
+    const goodFriday = res.body.data.added.find((h) => h.reason === 'Good Friday').date;
+    expect(new Date(`${goodFriday}T00:00:00Z`).getUTCDay()).toBe(5);
+    const heroes = res.body.data.added.find((h) => h.reason === 'National Heroes Day').date;
+    expect(new Date(`${heroes}T00:00:00Z`).getUTCDay()).toBe(1);
+    expect(heroes.startsWith(`${year}-08-`)).toBe(true);
+    expect(Number(heroes.slice(8))).toBeGreaterThan(24);
+    const again = await imp(owner, { year });
+    expect(again.body.data.added).toHaveLength(0);
+    expect((await db('special_days').where({ day: `${year}-12-25` }).first()).is_open).toBeTruthy();
+  });
+
+  it('is owner only and checks the year', async () => {
+    expect((await imp(await loginAs('staff'), { year })).status).toBe(403);
+    expect((await imp(await loginAs('owner'), { year: year + 5 })).status).toBe(400);
+  });
+});

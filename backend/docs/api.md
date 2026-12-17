@@ -98,6 +98,7 @@ Business settings and weekly operating hours. `GET /business` is public. Staff a
 | PATCH | `/settings` | Login | Change settings (owner only) |
 | PUT | `/settings/hours` | Login | Replace the whole week of operating hours (owner only) |
 | PUT | `/settings/location` | Login | Set where the shop is (owner) |
+| POST | `/settings/special-days/import-holidays` | Login | Close the shop on Philippine holidays of a year (owner only) |
 | PUT | `/settings/special-days/{date}` | Login | Close a date or give it special hours (owner only) |
 | DELETE | `/settings/special-days/{date}` | Login | Remove a special day (owner only) |
 
