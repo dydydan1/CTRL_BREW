@@ -2,6 +2,7 @@ import { h, fill } from '../dom.js';
 import { get, post, put, api, getUser, ApiError } from '../api.js';
 import { peso } from '../format.js';
 import { empty, toast, skeletons, openSheet, alertBox, field, submitWith } from '../ui.js';
+import { promosTab, rewardsTab } from './owner-promos.js';
 
 const manilaDay = (offset = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date(Date.now() + offset * 86_400_000));
 const err = (error) => h('p', { class: 'alert alert-error', role: 'alert' }, error.message);
@@ -89,16 +90,16 @@ function bars(series) {
 
 // ---- Menu management ----
 export function menuAdminView() {
-  const root = h('div', null, h('div', { class: 'page-head' }, h('p', { class: 'eyebrow' }, 'Owner'), h('h1', null, 'Menu')));
+  const root = h('div', null, h('div', { class: 'page-head' }, h('p', { class: 'eyebrow' }, 'Owner'), h('h1', null, 'Menu and offers')));
   let tab = 'products';
   const tabs = h('div', { class: 'chips', role: 'group', 'aria-label': 'Menu section' });
   const body = h('div', { class: 'section' });
   root.append(tabs, body);
   const draw = () => {
-    fill(tabs, [['products', 'Products'], ['categories', 'Categories'], ['options', 'Options']].map(([key, text]) =>
+    fill(tabs, [['products', 'Products'], ['categories', 'Categories'], ['options', 'Options'], ['promos', 'Promotions'], ['rewards', 'Rewards']].map(([key, text]) =>
       h('button', { class: 'chip', type: 'button', 'aria-pressed': String(tab === key), onclick() { tab = key; draw(); } }, text)));
     fill(body, skeletons(3));
-    ({ products: productsTab, categories: categoriesTab, options: optionsTab })[tab](body, draw).catch((error) => fill(body, err(error)));
+    ({ products: productsTab, categories: categoriesTab, options: optionsTab, promos: promosTab, rewards: rewardsTab })[tab](body, draw).catch((error) => fill(body, err(error)));
   };
   draw();
   return root;
