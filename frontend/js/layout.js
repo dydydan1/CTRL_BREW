@@ -15,7 +15,7 @@ function navItems(user) {
     { key: 'scan', label: 'Rewards', href: '#/staff/scan', icon: 'scan' },
     { key: 'account', label: 'Account', href: '#/account', icon: 'user' },
   ];
-  if (user?.role === 'owner') return [{ key: 'home', label: 'Home', href: '#/owner', icon: 'home' }, ...shop];
+  if (user?.role === 'owner') return [{ key: 'home', label: 'Home', href: '#/owner', icon: 'home' }, { key: 'menu', label: 'Menu', href: '#/owner/menu', icon: 'menu' }, shop[0], shop[3]];
   if (user?.role === 'staff') return shop;
   return [
     { key: 'menu', label: 'Menu', href: '#/menu', icon: 'menu' },

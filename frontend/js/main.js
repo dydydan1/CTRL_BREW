@@ -3,7 +3,8 @@ import { defineRoutes, configureRouter, start, render } from './router.js';
 import { mount, loadShop, loadUnread, refreshNav } from './layout.js';
 import { menuView } from './views/menu.js';
 import { cartView } from './views/cart.js';
-import { accountView, staffHomeView } from './views/account.js';
+import { accountView } from './views/account.js';
+import { ownerHomeView, menuAdminView } from './views/owner.js';
 import { rewardsView, codeView } from './views/rewards.js';
 import { notificationsView } from './views/notifications.js';
 import { checkoutView } from './views/checkout.js';
@@ -24,7 +25,8 @@ defineRoutes([
   { path: '/staff', view: queueView, nav: 'queue', access: ['staff', 'owner'] },
   { path: '/staff/availability', view: availabilityView, nav: 'availability', access: ['staff', 'owner'] },
   { path: '/staff/scan', view: scanView, nav: 'scan', access: ['staff', 'owner'] },
-  { path: '/owner', view: staffHomeView, nav: 'home', access: ['owner'] },
+  { path: '/owner', view: ownerHomeView, nav: 'home', access: ['owner'] },
+  { path: '/owner/menu', view: menuAdminView, nav: 'menu', access: ['owner'] },
   { path: '/login', view: loginView, layout: 'auth', access: 'guest' },
   { path: '/register', view: registerView, layout: 'auth', access: 'guest' },
   { path: '/verify', view: verifyView, layout: 'auth', access: 'guest' },

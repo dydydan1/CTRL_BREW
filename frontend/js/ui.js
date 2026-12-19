@@ -67,7 +67,7 @@ export function openSheet({ title, subtitle, body, footer }) {
       h('div', null, h('h2', { id: 'sheet-title' }, title), subtitle && h('p', { class: 'muted' }, subtitle)),
       h('button', { class: 'icon-btn', type: 'button', 'aria-label': 'Close', onclick: close }, icon('close'))),
     h('div', { class: 'sheet-body' }, body),
-    footer && h('div', { class: 'sheet-foot' }, footer));
+    ...(footer ? [h('div', { class: 'sheet-foot' }, footer)] : []));
   dialog.addEventListener('close', () => dialog.remove());
   dialog.addEventListener('click', (event) => { if (event.target === dialog) close(); });
   document.body.append(dialog);
