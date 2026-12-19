@@ -6,6 +6,7 @@ import { roleHome } from './format.js';
 let current = null; // { name, root, main, ... }
 let activeNav = null;
 let shop = null;
+let unread = 0;
 
 function navItems(user) {
   const shop = [
@@ -19,7 +20,7 @@ function navItems(user) {
   return [
     { key: 'menu', label: 'Menu', href: '#/menu', icon: 'menu' },
     { key: 'cart', label: 'Cart', href: '#/cart', icon: 'cart', badge: cartCount() },
-    ...(user ? [{ key: 'orders', label: 'Orders', href: '#/orders', icon: 'receipt' }] : []),
+    ...(user ? [{ key: 'orders', label: 'Orders', href: '#/orders', icon: 'receipt' }, { key: 'rewards', label: 'Rewards', href: '#/rewards', icon: 'gift' }] : []),
     { key: 'account', label: user ? 'Account' : 'Sign in', href: '#/account', icon: 'user' },
   ];
 }
@@ -30,16 +31,29 @@ const link = (item) => h('a', { class: 'nav-link', href: item.href, 'aria-curren
 const pill = () => shop == null ? null
   : h('span', { class: 'open-pill', 'data-open': String(shop.isOpenNow) }, shop.isOpenNow ? 'Open now' : 'Closed now');
 
+const bell = () => getUser()?.role === 'customer'
+  ? h('a', { class: 'bell', href: '#/notifications', 'aria-label': unread ? `Notifications, ${unread} new` : 'Notifications', 'aria-current': activeNav === 'notifications' ? 'page' : null },
+    icon('bell'), unread ? h('span', { class: 'badge-count' }, unread) : null)
+  : null;
+
 export function refreshNav() {
   if (current?.name !== 'shell') return;
   const items = navItems(getUser());
   clear(current.tabs).append(...items.map(link));
-  clear(current.side).append(...items.map(link));
+  clear(current.side).append(...items.map(link), ...(getUser()?.role === 'customer' ? [link({ key: 'notifications', label: 'Notifications', href: '#/notifications', icon: 'bell', badge: unread })] : []));
+  clear(current.bell).append(bell() ?? '');
   clear(current.pillTop).append(pill() ?? '');
   clear(current.pillSide).append(pill() ?? '');
 }
 
 export const getShop = () => shop;
+
+// The unread count behind the bell. Only customers have notifications.
+export async function loadUnread() {
+  if (getUser()?.role !== 'customer') { unread = 0; return refreshNav(); }
+  try { unread = (await get('/notifications', { query: { limit: 1, unreadOnly: 'true' } })).unreadCount; } catch { /* keep the last count */ }
+  refreshNav();
+}
 export async function loadShop() {
   try { shop = await get('/business', { auth: false }); } catch { /* the pill just stays hidden */ }
   refreshNav();
@@ -53,14 +67,15 @@ function buildShell() {
   const tabs = h('nav', { class: 'tabbar', 'aria-label': 'Main' });
   const side = h('nav', { 'aria-label': 'Main' });
   const pillTop = h('div');
+  const bellHost = h('div', { class: 'appbar-end' });
   const pillSide = h('div');
   const main = h('main', { class: 'main', id: 'main', tabindex: '-1' });
   const root = h('div', { class: 'shell' },
     h('a', { class: 'sr-only', href: '#main' }, 'Skip to content'),
-    h('header', { class: 'appbar' }, brand(), pillTop),
+    h('header', { class: 'appbar' }, brand(), h('div', { class: 'appbar-right' }, pillTop, bellHost)),
     h('aside', { class: 'sidebar' }, brand(), side, pillSide),
     main, tabs);
-  return { name: 'shell', root, main, tabs, side, pillTop, pillSide };
+  return { name: 'shell', root, main, tabs, side, pillTop, pillSide, bell: bellHost };
 }
 
 function buildAuth() {
@@ -82,4 +97,4 @@ export function mount(name, route) {
 }
 
 onCartChange(refreshNav);
-setInterval(loadShop, 60_000);
+setInterval(() => { loadShop(); loadUnread(); }, 60_000);

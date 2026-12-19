@@ -1,7 +1,7 @@
 import { h, fill } from '../dom.js';
 import { get, post, put, ApiError } from '../api.js';
 import { peso, when, STATUS, paymentText, manilaInput, fromManilaInput } from '../format.js';
-import { empty, toast, skeletons, openSheet, alertBox } from '../ui.js';
+import { empty, toast, skeletons, openSheet, alertBox, toggleRow } from '../ui.js';
 
 const COLUMNS = ['pending', 'confirmed', 'preparing', 'ready_for_pickup'];
 const COLUMN_TITLE = { pending: 'New', confirmed: 'Confirmed', preparing: 'Preparing', ready_for_pickup: 'Ready' };
@@ -164,18 +164,6 @@ export function queueView() {
     if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) load();
   }, POLL_MS);
   return root;
-}
-
-function toggleRow(label, sub, isOn, onChange) {
-  const input = h('input', { type: 'checkbox', role: 'switch', checked: isOn, 'aria-label': `${label} available` });
-  const state = h('span', { class: 'switch-state' }, isOn ? 'Available' : 'Sold out');
-  input.addEventListener('change', async () => {
-    input.disabled = true;
-    try { await onChange(input.checked); state.textContent = input.checked ? 'Available' : 'Sold out'; toast(`${label}: ${input.checked ? 'available' : 'sold out'}`); } catch (error) { input.checked = !input.checked; toast(error.message); }
-    input.disabled = false;
-  });
-  return h('label', { class: 'switch-row' }, h('span', { class: 'stack-xs' }, h('strong', null, label), sub && h('span', { class: 'muted small' }, sub)),
-    state, h('span', { class: 'switch' }, input, h('span', { class: 'switch-track', 'aria-hidden': 'true' })));
 }
 
 const groupBy = (rows, key) => rows.reduce((m, r) => m.set(r[key], [...(m.get(r[key]) ?? []), r]), new Map());

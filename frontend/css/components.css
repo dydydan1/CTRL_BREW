@@ -238,3 +238,28 @@ dialog.sheet::backdrop { background: var(--scrim); }
 
 /* ---- Staff: reward scan ---- */
 .scanner { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); background: var(--sage-900); }
+
+/* ---- Rewards, notifications, profile ---- */
+.appbar-right, .appbar-end { display: flex; align-items: center; gap: var(--space-2); }
+.bell { position: relative; width: 40px; height: 40px; display: grid; place-items: center; border-radius: var(--radius-pill); color: var(--on-brand); }
+.bell svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.bell[aria-current='page'] { background: var(--hover-on-brand); }
+.nowrap { white-space: nowrap; }
+.points-card { background: var(--brand); color: var(--ink); border-radius: var(--radius); padding: var(--space-5) var(--space-4); display: grid; gap: var(--space-1); }
+.points-big { font-size: 56px; line-height: 1; font-weight: 800; letter-spacing: -0.03em; color: var(--on-brand-large); margin: 0; }
+.points-note { margin: 0; font-size: var(--fs-14); }
+.reward { display: grid; gap: var(--space-2); align-content: space-between; }
+.plus { color: var(--sage-700); }
+.minus { color: var(--danger); }
+.qr-card { display: grid; justify-items: center; gap: var(--space-3); text-align: center; }
+.qr-card svg { width: min(100%, 280px); height: auto; aspect-ratio: 1; border-radius: var(--radius-sm); }
+.qr-bg { fill: var(--white); }
+.qr-fg { fill: var(--ink); }
+.big { font-size: var(--fs-18); font-weight: 800; margin: 0; }
+.qr-done { width: 120px; height: 120px; display: grid; place-items: center; border-radius: 50%; background: var(--sage-100); color: var(--sage-700); font-size: 56px; font-weight: 800; }
+.qr-done.redeemed { background: var(--sage-600); color: var(--white); }
+.notice { display: grid; gap: var(--space-1); cursor: pointer; text-align: left; width: 100%; font: inherit; color: inherit; }
+.notice.unread { border-left: 5px solid var(--sage-600); background: var(--sage-50); }
+.notice p { margin: 0; }
+.field-row { display: grid; gap: var(--space-3); }
+.points-card .eyebrow { color: var(--ink); }

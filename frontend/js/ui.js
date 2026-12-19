@@ -80,3 +80,21 @@ export const skeletons = (n = 6) => h('div', { class: 'grid', 'aria-busy': 'true
 export function empty(title, text, action) {
   return h('div', { class: 'empty' }, h('h2', null, title), text && h('p', null, text), action);
 }
+
+// A labelled on/off switch row. `onChange(isOn)` saves the change; on failure the switch goes back and a toast explains.
+// `words` sets the two states and the spoken name, for example { on: 'On', off: 'Off', aria: 'Order updates' }.
+export function toggleRow(label, sub, isOn, onChange, words = { on: 'Available', off: 'Sold out' }) {
+  const input = h('input', { type: 'checkbox', role: 'switch', checked: isOn, 'aria-label': words.aria ?? `${label} available` });
+  const state = h('span', { class: 'switch-state' }, isOn ? words.on : words.off);
+  input.addEventListener('change', async () => {
+    input.disabled = true;
+    try {
+      await onChange(input.checked);
+      state.textContent = input.checked ? words.on : words.off;
+      toast(`${label}: ${(input.checked ? words.on : words.off).toLowerCase()}`);
+    } catch (error) { input.checked = !input.checked; toast(error.message); }
+    input.disabled = false;
+  });
+  return h('label', { class: 'switch-row' }, h('span', { class: 'stack-xs' }, h('strong', null, label), sub && h('span', { class: 'muted small' }, sub)),
+    state, h('span', { class: 'switch' }, input, h('span', { class: 'switch-track', 'aria-hidden': 'true' })));
+}

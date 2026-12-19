@@ -1,9 +1,11 @@
 import { restoreSession, onSessionChange } from './api.js';
 import { defineRoutes, configureRouter, start, render } from './router.js';
-import { mount, loadShop, refreshNav } from './layout.js';
+import { mount, loadShop, loadUnread, refreshNav } from './layout.js';
 import { menuView } from './views/menu.js';
 import { cartView } from './views/cart.js';
 import { accountView, staffHomeView } from './views/account.js';
+import { rewardsView, codeView } from './views/rewards.js';
+import { notificationsView } from './views/notifications.js';
 import { checkoutView } from './views/checkout.js';
 import { queueView, availabilityView, scanView } from './views/staff.js';
 import { ordersView, orderDetailView } from './views/orders.js';
@@ -15,6 +17,9 @@ defineRoutes([
   { path: '/checkout', view: checkoutView, nav: 'cart', access: ['customer'] },
   { path: '/orders', view: ordersView, nav: 'orders', access: ['customer'] },
   { path: '/orders/:id', view: orderDetailView, nav: 'orders', access: ['customer'] },
+  { path: '/rewards', view: rewardsView, nav: 'rewards', access: ['customer'] },
+  { path: '/rewards/code/:id', view: codeView, nav: 'rewards', access: ['customer'] },
+  { path: '/notifications', view: notificationsView, nav: 'notifications', access: ['customer'] },
   { path: '/account', view: accountView, nav: 'account' },
   { path: '/staff', view: queueView, nav: 'queue', access: ['staff', 'owner'] },
   { path: '/staff/availability', view: availabilityView, nav: 'availability', access: ['staff', 'owner'] },
@@ -35,6 +40,7 @@ onSessionChange((user) => {
   signedIn = Boolean(user);
   if (was && !user) location.hash = '#/menu';
   refreshNav();
+  loadUnread();
 });
 
 await Promise.all([restoreSession(), loadShop()]);
