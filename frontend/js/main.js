@@ -5,6 +5,7 @@ import { menuView } from './views/menu.js';
 import { cartView } from './views/cart.js';
 import { accountView } from './views/account.js';
 import { ownerHomeView, menuAdminView } from './views/owner.js';
+import { businessView } from './views/owner-shop.js';
 import { rewardsView, codeView } from './views/rewards.js';
 import { notificationsView } from './views/notifications.js';
 import { checkoutView } from './views/checkout.js';
@@ -27,6 +28,7 @@ defineRoutes([
   { path: '/staff/scan', view: scanView, nav: 'scan', access: ['staff', 'owner'] },
   { path: '/owner', view: ownerHomeView, nav: 'home', access: ['owner'] },
   { path: '/owner/menu', view: menuAdminView, nav: 'menu', access: ['owner'] },
+  { path: '/owner/business', view: businessView, nav: 'business', access: ['owner'] },
   { path: '/login', view: loginView, layout: 'auth', access: 'guest' },
   { path: '/register', view: registerView, layout: 'auth', access: 'guest' },
   { path: '/verify', view: verifyView, layout: 'auth', access: 'guest' },
