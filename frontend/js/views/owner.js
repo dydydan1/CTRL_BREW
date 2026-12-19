@@ -64,15 +64,15 @@ export function ownerHomeView() {
           ? h('div', { class: 'card list' }, products.bestSelling.map((p) => h('div', { class: 'row' }, h('strong', null, p.name), h('span', { class: 'muted small nowrap' }, `${p.quantitySold} sold · ${peso(p.salesCentavos)}`))))
           : h('p', { class: 'muted' }, 'No sales yet.')),
       h('section', null, h('p', { class: 'eyebrow' }, 'Go to'),
-        h('div', { class: 'tiles' }, [['Menu', '#/owner/menu'], ['Order queue', '#/staff'], ['Sold-out switches', '#/staff/availability'], ['Scan a reward', '#/staff/scan']]
+        h('div', { class: 'tiles' }, [['Sales and reports', '#/owner/reports'], ['Customers and refunds', '#/owner/business'], ['Menu and offers', '#/owner/menu'], ['Order queue', '#/staff'], ['Sold-out switches', '#/staff/availability'], ['Scan a reward', '#/staff/scan']]
           .map(([text, href]) => h('a', { class: 'tile', href }, text)))));
   }).catch((error) => fill(body, err(error)));
   return root;
 }
-const stat = (label, value) => h('div', { class: 'card stat' }, h('p', { class: 'eyebrow' }, label), h('p', { class: 'stat-value money' }, value));
+export const stat = (label, value) => h('div', { class: 'card stat' }, h('p', { class: 'eyebrow' }, label), h('p', { class: 'stat-value money' }, value));
 
 const SVG = 'http://www.w3.org/2000/svg';
-function bars(series) {
+export function bars(series) {
   const max = Math.max(1, ...series.map((s) => s.netRevenueCentavos));
   const w = 100 / series.length;
   const svg = document.createElementNS(SVG, 'svg');
