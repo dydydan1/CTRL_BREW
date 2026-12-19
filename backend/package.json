@@ -19,6 +19,7 @@
     "migrate:status": "knex migrate:status",
     "migrate:make": "knex migrate:make",
     "create-owner": "node scripts/create-owner.js",
+    "seed:demo": "node scripts/seed-demo.js",
     "backup": "node scripts/backup.js",
     "backup:verify": "node scripts/verify-backup.js",
     "restore": "node scripts/restore.js"

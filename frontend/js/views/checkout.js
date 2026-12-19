@@ -30,7 +30,7 @@ export function checkoutView() {
   const summary = h('div', { class: 'card totals', 'aria-live': 'polite' }, h('p', { class: 'muted' }, 'Pricing your order…'));
   const alert = alertBox();
   const placeButton = h('button', { class: 'btn btn-primary btn-block', type: 'button', disabled: true }, 'Place order');
-  const promoInput = h('input', { class: 'input', id: 'promo', autocomplete: 'off', maxlength: 30, placeholder: 'Promo code' });
+  const promoInput = h('input', { class: 'input upper', id: 'promo', autocomplete: 'off', maxlength: 30, placeholder: 'Promo code' });
   const promoMsg = h('p', { class: 'hint' });
   const timeInput = h('input', { class: 'input', id: 'when', type: 'datetime-local', hidden: true });
   const timeHint = h('p', { class: 'hint', hidden: true }, 'Philippine time. The shop confirms scheduled orders.');

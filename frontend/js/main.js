@@ -5,6 +5,7 @@ import { menuView } from './views/menu.js';
 import { cartView } from './views/cart.js';
 import { accountView, staffHomeView } from './views/account.js';
 import { checkoutView } from './views/checkout.js';
+import { queueView, availabilityView, scanView } from './views/staff.js';
 import { ordersView, orderDetailView } from './views/orders.js';
 import { loginView, registerView, verifyView, forgotView, resetView } from './views/auth.js';
 
@@ -15,7 +16,9 @@ defineRoutes([
   { path: '/orders', view: ordersView, nav: 'orders', access: ['customer'] },
   { path: '/orders/:id', view: orderDetailView, nav: 'orders', access: ['customer'] },
   { path: '/account', view: accountView, nav: 'account' },
-  { path: '/staff', view: staffHomeView, nav: 'home', access: ['staff', 'owner'] },
+  { path: '/staff', view: queueView, nav: 'queue', access: ['staff', 'owner'] },
+  { path: '/staff/availability', view: availabilityView, nav: 'availability', access: ['staff', 'owner'] },
+  { path: '/staff/scan', view: scanView, nav: 'scan', access: ['staff', 'owner'] },
   { path: '/owner', view: staffHomeView, nav: 'home', access: ['owner'] },
   { path: '/login', view: loginView, layout: 'auth', access: 'guest' },
   { path: '/register', view: registerView, layout: 'auth', access: 'guest' },

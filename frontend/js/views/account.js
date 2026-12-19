@@ -29,5 +29,5 @@ export function accountView({ user }) {
 export function staffHomeView({ user }) {
   return h('div', null,
     h('div', { class: 'page-head' }, h('p', { class: 'eyebrow' }, user.role === 'owner' ? 'Owner' : 'Staff'), h('h1', null, `Hello, ${user.fullName.split(' ')[0]}`)),
-    empty('Your tools are on the way', 'The order queue and shop controls arrive in the next updates.', h('a', { class: 'btn btn-light', href: '#/account' }, 'Open account')));
+    empty('The dashboard is on the way', 'Menu, hours, staff, promotions and sales screens come next. Orders are in the Queue now.', h('a', { class: 'btn btn-primary', href: '#/staff' }, 'Open the queue')));
 }

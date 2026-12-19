@@ -9,6 +9,7 @@ export function toast(message) {
   }
   const el = h('div', { class: 'toast' }, message);
   host.append(el);
+  while (host.children.length > 2) host.firstElementChild.remove(); // keep the newest two
   setTimeout(() => el.remove(), 2600);
 }
 

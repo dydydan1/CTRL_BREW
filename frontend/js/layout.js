@@ -8,8 +8,14 @@ let activeNav = null;
 let shop = null;
 
 function navItems(user) {
-  if (user?.role === 'owner') return [{ key: 'home', label: 'Home', href: '#/owner', icon: 'home' }, { key: 'account', label: 'Account', href: '#/account', icon: 'user' }];
-  if (user?.role === 'staff') return [{ key: 'home', label: 'Home', href: '#/staff', icon: 'home' }, { key: 'account', label: 'Account', href: '#/account', icon: 'user' }];
+  const shop = [
+    { key: 'queue', label: 'Queue', href: '#/staff', icon: 'queue' },
+    { key: 'availability', label: 'Sold out', href: '#/staff/availability', icon: 'toggle' },
+    { key: 'scan', label: 'Rewards', href: '#/staff/scan', icon: 'scan' },
+    { key: 'account', label: 'Account', href: '#/account', icon: 'user' },
+  ];
+  if (user?.role === 'owner') return [{ key: 'home', label: 'Home', href: '#/owner', icon: 'home' }, ...shop];
+  if (user?.role === 'staff') return shop;
   return [
     { key: 'menu', label: 'Menu', href: '#/menu', icon: 'menu' },
     { key: 'cart', label: 'Cart', href: '#/cart', icon: 'cart', badge: cartCount() },

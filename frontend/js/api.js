@@ -70,6 +70,7 @@ export async function api(method, path, options = {}) {
 
 export const get = (path, options) => api('GET', path, options);
 export const post = (path, body, options) => api('POST', path, { ...options, body });
+export const put = (path, body, options) => api('PUT', path, { ...options, body });
 
 export async function login(email, password) {
   const session = await post('/auth/login', { email, password }, { auth: false });
