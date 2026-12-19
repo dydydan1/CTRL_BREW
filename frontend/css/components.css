@@ -134,6 +134,53 @@ dialog.sheet::backdrop { background: var(--scrim); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { .skeleton { animation: none; } .btn { transition: none; } }
 
-.kv { display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); font-size: var(--fs-14); }
+.kv { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-2) var(--space-4); font-size: var(--fs-14); }
 .kv dt { font-family: var(--font-mono); font-size: var(--fs-12); letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); align-self: center; }
 .kv dd { margin: 0; text-align: right; font-weight: 600; word-break: break-word; }
+
+/* ---- Checkout and orders ---- */
+.checkout { display: grid; gap: var(--space-5); }
+@media (min-width: 900px) { .checkout { grid-template-columns: 1.2fr 1fr; align-items: start; } }
+.stack-lg { display: grid; gap: var(--space-4); }
+.stack-xs { display: grid; gap: 2px; }
+.small { font-size: var(--fs-14); }
+.big { font-size: var(--fs-24); font-weight: 700; letter-spacing: -0.01em; }
+.rule { border: 0; border-top: 1px solid var(--line); margin: var(--space-2) 0; width: 100%; }
+.discount { color: var(--brand-strong); font-weight: 600; }
+.button-row { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.button-row .btn { flex: 1 1 140px; }
+.inline-form { display: flex; gap: var(--space-2); }
+.inline-form .input { flex: 1; text-transform: uppercase; }
+.back { font-size: var(--fs-14); font-weight: 600; text-decoration: none; margin-bottom: var(--space-2); }
+.highlight { border-color: var(--sage-500); background: var(--sage-50); }
+
+.segmented { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: var(--space-1); padding: var(--space-1); background: var(--sage-50); border: 1px solid var(--line); border-radius: var(--radius); }
+.segmented label { position: relative; }
+.segmented input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.segmented span { display: grid; place-items: center; min-height: 44px; padding: 0 var(--space-3); border-radius: var(--radius-sm); font-weight: 600; font-size: var(--fs-14); text-align: center; color: var(--sage-700); }
+.segmented input:checked + span { background: var(--ink); color: var(--white); }
+.segmented input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+.order-card { display: grid; gap: var(--space-2); text-decoration: none; color: inherit; }
+.order-card:hover { box-shadow: var(--shadow); }
+.order-card p { font-size: var(--fs-14); }
+
+/* Status tones climb the sage scale as the order moves forward. */
+.status { flex: none; font-size: var(--fs-12); font-weight: 700; padding: 4px 10px; border-radius: var(--radius-pill); background: var(--sage-100); color: var(--sage-800); white-space: nowrap; }
+.status[data-status='confirmed'] { background: var(--sage-200); }
+.status[data-status='preparing'] { background: var(--sage-300); color: var(--sage-900); }
+.status[data-status='ready_for_pickup'] { background: var(--ink); color: var(--white); }
+.status[data-status='completed'] { background: var(--sage-600); color: var(--white); }
+.status[data-status='rejected'], .status[data-status='cancelled'] { background: var(--danger-bg); color: var(--danger); }
+
+.progress { list-style: none; margin: 0; padding: var(--space-4); display: grid; gap: var(--space-3); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.progress li { display: flex; align-items: center; gap: var(--space-3); font-weight: 600; color: var(--muted); }
+.progress li::before { content: ''; flex: none; width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--sage-300); background: var(--white); }
+.progress li[data-state='done'] { color: var(--sage-700); }
+.progress li[data-state='done']::before { background: var(--sage-500); border-color: var(--sage-500); }
+.progress li[data-state='now'] { color: var(--ink); }
+.progress li[data-state='now']::before { background: var(--ink); border-color: var(--ink); box-shadow: 0 0 0 4px var(--sage-100); }
+@media (min-width: 600px) {
+  .progress { grid-auto-flow: column; grid-auto-columns: 1fr; }
+  .progress li { flex-direction: column; text-align: center; font-size: var(--fs-12); gap: var(--space-2); }
+}

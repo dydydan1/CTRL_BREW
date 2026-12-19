@@ -13,6 +13,7 @@ function navItems(user) {
   return [
     { key: 'menu', label: 'Menu', href: '#/menu', icon: 'menu' },
     { key: 'cart', label: 'Cart', href: '#/cart', icon: 'cart', badge: cartCount() },
+    ...(user ? [{ key: 'orders', label: 'Orders', href: '#/orders', icon: 'receipt' }] : []),
     { key: 'account', label: user ? 'Account' : 'Sign in', href: '#/account', icon: 'user' },
   ];
 }

@@ -1,4 +1,4 @@
-import { h } from '../dom.js';
+import { h, fill } from '../dom.js';
 import { get, logout } from '../api.js';
 import { go } from '../router.js';
 import { empty } from '../ui.js';
@@ -16,13 +16,13 @@ export function accountView({ user }) {
   root.append(details, h('div', { class: 'section' },
     h('button', { class: 'btn btn-light btn-block', type: 'button', async onclick() { await logout(); go('#/menu'); } }, 'Sign out')));
   get('/users/me').then(({ user: me }) => {
-    details.replaceChildren(h('dl', { class: 'kv' },
+    fill(details, h('dl', { class: 'kv' },
       h('dt', null, 'Name'), h('dd', null, me.fullName),
       h('dt', null, 'Email'), h('dd', null, me.email),
       h('dt', null, 'Mobile'), h('dd', null, me.mobileNumber ?? '—'),
       h('dt', null, 'Language'), h('dd', null, me.preferredLanguage === 'fil' ? 'Filipino' : 'English'),
       me.customer && [h('dt', null, 'Points'), h('dd', { class: 'money' }, me.customer.pointsBalance)]));
-  }).catch((error) => details.replaceChildren(h('p', { class: 'alert alert-error', role: 'alert' }, error.message)));
+  }).catch((error) => fill(details, h('p', { class: 'alert alert-error', role: 'alert' }, error.message)));
   return root;
 }
 

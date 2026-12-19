@@ -1,4 +1,4 @@
-import { h } from '../dom.js';
+import { h, fill } from '../dom.js';
 import { get } from '../api.js';
 import { peso } from '../format.js';
 import { openSheet, skeletons, empty, toast } from '../ui.js';
@@ -118,15 +118,15 @@ export function menuView() {
     const chips = h('div', { class: 'chips', role: 'group', 'aria-label': 'Categories' });
     const grid = h('div', { class: 'grid' });
     const draw = () => {
-      chips.replaceChildren(...[{ id: null, name: 'All' }, ...categories].map((c) =>
+      fill(chips, ...[{ id: null, name: 'All' }, ...categories].map((c) =>
         h('button', { class: 'chip', type: 'button', 'aria-pressed': String(c.id === selected), onclick: () => { selected = c.id; draw(); } }, c.name)));
       const shown = products.filter((p) => selected === null || p.categoryId === selected);
-      grid.replaceChildren(...shown.map((p) => productCard(p, (product) => openProduct(product).catch((e) => toast(e.message)))));
-      if (!shown.length) grid.replaceChildren(empty('Nothing here yet', 'Check back soon.'));
+      fill(grid, ...shown.map((p) => productCard(p, (product) => openProduct(product).catch((e) => toast(e.message)))));
+      if (!shown.length) fill(grid, empty('Nothing here yet', 'Check back soon.'));
     };
     draw();
-    body.replaceChildren(banner ?? '', chips, h('div', { class: 'section' }, grid));
-  }).catch((error) => body.replaceChildren(h('div', { class: 'alert alert-error', role: 'alert' }, error.message)));
+    fill(body, banner ?? '', chips, h('div', { class: 'section' }, grid));
+  }).catch((error) => fill(body, h('div', { class: 'alert alert-error', role: 'alert' }, error.message)));
 
   return root;
 }

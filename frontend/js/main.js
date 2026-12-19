@@ -4,11 +4,16 @@ import { mount, loadShop, refreshNav } from './layout.js';
 import { menuView } from './views/menu.js';
 import { cartView } from './views/cart.js';
 import { accountView, staffHomeView } from './views/account.js';
+import { checkoutView } from './views/checkout.js';
+import { ordersView, orderDetailView } from './views/orders.js';
 import { loginView, registerView, verifyView, forgotView, resetView } from './views/auth.js';
 
 defineRoutes([
   { path: '/menu', view: menuView, nav: 'menu' },
   { path: '/cart', view: cartView, nav: 'cart' },
+  { path: '/checkout', view: checkoutView, nav: 'cart', access: ['customer'] },
+  { path: '/orders', view: ordersView, nav: 'orders', access: ['customer'] },
+  { path: '/orders/:id', view: orderDetailView, nav: 'orders', access: ['customer'] },
   { path: '/account', view: accountView, nav: 'account' },
   { path: '/staff', view: staffHomeView, nav: 'home', access: ['staff', 'owner'] },
   { path: '/owner', view: staffHomeView, nav: 'home', access: ['owner'] },

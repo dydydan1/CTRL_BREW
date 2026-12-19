@@ -20,6 +20,9 @@ export function append(el, children) {
   return el;
 }
 
+// Replaces an element's children; skips false/null like h() does (native replaceChildren would print "false").
+export const fill = (el, ...children) => append(clear(el), children);
+
 export function clear(el) {
   el.replaceChildren();
   return el;
@@ -31,6 +34,7 @@ const ICONS = {
   menu: 'M4 8h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8zM17 9h1.5a2.5 2.5 0 0 1 0 5H17M7 3v2M11 3v2',
   cart: 'M6 7h12l-1 12H7L6 7zM9 7V6a3 3 0 0 1 6 0v1',
   user: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0',
+  receipt: 'M6 3h12v18l-3-2-3 2-3-2-3 2V3zM9 8h6M9 12h6M9 16h3',
   home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-8z',
   close: 'M6 6l12 12M18 6L6 18',
 };

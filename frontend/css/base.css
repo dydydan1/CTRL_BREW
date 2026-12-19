@@ -21,6 +21,8 @@ button { cursor: pointer; }
 img { max-width: 100%; display: block; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 [hidden] { display: none !important; }
+/* The page container takes focus after each page change (for screen readers); it needs no visible ring. */
+#main:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* Small mono label, as on the card ("GLYPHS", "HEADLINE"). */
