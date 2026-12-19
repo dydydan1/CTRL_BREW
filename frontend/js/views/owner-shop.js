@@ -16,10 +16,10 @@ export function businessView() {
   const body = h('div', { class: 'section' });
   root.append(tabs, body);
   const draw = () => {
-    fill(tabs, [['hours', 'Hours'], ['special', 'Special days'], ['staff', 'Staff'], ['customers', 'Customers'], ['refunds', 'Refunds'], ['audit', 'Audit log']].map(([key, text]) =>
+    fill(tabs, [['hours', 'Hours'], ['special', 'Special days'], ['staff', 'Staff'], ['location', 'Location'], ['customers', 'Customers'], ['refunds', 'Refunds'], ['audit', 'Audit log']].map(([key, text]) =>
       h('button', { class: 'chip', type: 'button', 'aria-pressed': String(tab === key), onclick() { tab = key; draw(); } }, text)));
     fill(body, skeletons(3));
-    ({ hours: hoursTab, special: specialTab, staff: staffTab, customers: customersTab, refunds: refundsTab, audit: auditTab })[tab](body, draw).catch((error) => fill(body, err(error)));
+    ({ hours: hoursTab, special: specialTab, staff: staffTab, location: locationTab, customers: customersTab, refunds: refundsTab, audit: auditTab })[tab](body, draw).catch((error) => fill(body, err(error)));
   };
   draw();
   return root;
@@ -144,4 +144,36 @@ function staffDetail(s, redraw) {
     title: s.fullName, subtitle: s.email,
     body: h('div', { class: 'stack' }, alert, reason.el, newPass.el, resetBtn, toggle),
   });
+}
+
+// ---- Shop location (for nearby promotions) ----
+async function locationTab(body, redraw) {
+  const { location } = await get('/settings');
+  const lat = field({ id: 'loc-lat', label: 'Latitude', value: location ? String(location.latitude) : '', inputmode: 'decimal' });
+  const lng = field({ id: 'loc-lng', label: 'Longitude', value: location ? String(location.longitude) : '', inputmode: 'decimal' });
+  const radius = field({ id: 'loc-radius', label: 'Nearby distance (metres, 50 to 1000)', value: String(location?.radiusMeters ?? 200), inputmode: 'numeric' });
+  const here = h('button', { class: 'btn btn-light btn-block', type: 'button' }, 'Use this device’s location');
+  here.addEventListener('click', () => {
+    if (!navigator.geolocation) return toast('This browser cannot share its location. Type the numbers instead.');
+    here.disabled = true;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => { lat.input.value = pos.coords.latitude.toFixed(6); lng.input.value = pos.coords.longitude.toFixed(6); here.disabled = false; },
+      () => { toast('Could not get the location. Allow it in the browser, or type the numbers.'); here.disabled = false; },
+      { enableHighAccuracy: true, timeout: 10_000 });
+  });
+  const alert = alertBox();
+  const save = h('button', { class: 'btn btn-primary btn-block', type: 'button' }, 'Save location');
+  save.addEventListener('click', () => submitWith({ button: save, alertBox: alert, fields: { latitude: lat, longitude: lng, radiusMeters: radius } }, async () => {
+    const bad = (path, message) => { throw new ApiError(400, { error: { code: 'VALIDATION_ERROR', message, details: [{ path, message }] } }); };
+    const latitude = Number(lat.input.value), longitude = Number(lng.input.value), radiusMeters = Number(radius.input.value);
+    if (lat.input.value.trim() === '' || !Number.isFinite(latitude) || Math.abs(latitude) > 90) bad('latitude', 'Enter a latitude between -90 and 90, e.g. 14.5995.');
+    if (lng.input.value.trim() === '' || !Number.isFinite(longitude) || Math.abs(longitude) > 180) bad('longitude', 'Enter a longitude between -180 and 180, e.g. 120.9842.');
+    if (!Number.isInteger(radiusMeters) || radiusMeters < 50 || radiusMeters > 1000) bad('radiusMeters', 'Enter a whole number between 50 and 1000.');
+    await put('/settings/location', { latitude, longitude, radiusMeters });
+    toast('Saved'); redraw();
+  }));
+  fill(body, h('form', { class: 'stack', novalidate: true, onsubmit: (e) => e.preventDefault() },
+    h('section', { class: 'card stack' }, h('p', { class: 'eyebrow' }, 'Where the shop is'),
+      h('p', { class: 'muted small' }, location ? 'Customers within the distance below can get the nearby promotions.' : 'Not set yet. Nearby promotions stay hidden until you set it.'),
+      here, lat.el, lng.el, radius.el), alert, save));
 }

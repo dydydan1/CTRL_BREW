@@ -1,0 +1,29 @@
+# Web app guide
+
+The web app is the plain HTML, CSS and JavaScript in `frontend/`. The API serves it at http://localhost:3000, so there is nothing to build.
+
+## Run it
+1. Docker running, then in `backend/`: `npm install`, `npm run migrate:latest`.
+2. First time only: `npm run create-owner` (only one owner is allowed) and, for a sample menu, `npm run seed:demo`.
+3. `npm run dev`, then open http://localhost:3000.
+4. With `EMAIL_TRANSPORT=log` in `.env`, no email is sent. Verification and reset codes print in the terminal (`Your verification code is 123456`). Restart `npm run dev` after editing `.env`.
+
+## Roles and what each sees
+| Role | Signs in to | Screens |
+| --- | --- | --- |
+| Customer | Menu | Menu, Cart, Checkout, Orders (tracking, payment), Rewards (QR code), Notifications, Account (profile, password, notification switches) |
+| Staff | Queue | Queue (confirm, prepare, ready, complete, reject, cash received), Sold out switches, Reward scan, Account |
+| Owner | Home | Everything staff do, plus Home (sales numbers), Menu and offers (products, categories, options, promotions, rewards), Business (hours, special days, staff, location, customers, refunds, audit log), Sales and reports |
+
+Accounts: customers register themselves (email code needed). The owner is created with `npm run create-owner`. The owner adds staff under Business, Staff.
+
+## Things to know
+- Customers can only order while the shop is open: set the hours under Business, Hours.
+- Promotions with "nearby" visibility need the shop location (Business, Location).
+- Product and promotion images are https links only; there are no uploads yet.
+- Online payments (GCash, Maya) need the Xendit key and `PAYMENT_SUCCESS_URL`/`PAYMENT_FAILURE_URL` set to `http://localhost:3000/#/orders`.
+- Forgot the owner password: use Forgot password on the sign-in page with the owner's email. Find it with `SELECT u.email FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'owner';`.
+- Browser camera scanning of reward QR codes needs a browser with BarcodeDetector (Chrome, Edge); other browsers can paste the code.
+
+## Theme
+`frontend/css/tokens.css` holds the sage palette and the Inter font. No other file may contain colours (a test checks this).

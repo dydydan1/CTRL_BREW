@@ -30,7 +30,7 @@ Every response is either `{ "data": ... }` or `{ "error": { "code", "message", "
 
 ## Web app
 
-Open http://localhost:3000 while `npm run dev` runs. The theme lives in `frontend/css/tokens.css`: the sage palette and the Inter font. Other files use only those tokens, and a test checks that.
+Open http://localhost:3000 while `npm run dev` runs. The theme lives in `frontend/css/tokens.css`: the sage palette and the Inter font. Other files use only those tokens, and a test checks that. Customers, staff and the owner each get their own screens; see the [web app guide](backend/docs/web-app.md).
 
 ## Documentation
 
@@ -40,6 +40,7 @@ Open http://localhost:3000 while `npm run dev` runs. The theme lives in `fronten
 | [backend/docs/openapi.json](backend/docs/openapi.json) | Full OpenAPI description with request and response shapes |
 | [backend/docs/erd.md](backend/docs/erd.md) | Entity relationship diagram of all 40 tables |
 | [backend/docs/database.md](backend/docs/database.md) | What each of the 33 migrations adds, conventions, rollback steps |
+| [backend/docs/web-app.md](backend/docs/web-app.md) | Running the web app, who sees what, things to know |
 | [backend/docs/backup.md](backend/docs/backup.md) | Backup, verify and restore |
 | [backend/docs/runbook.md](backend/docs/runbook.md) | Production setup, deploy, monitoring, common problems |
 
