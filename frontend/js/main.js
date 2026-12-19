@@ -1,0 +1,33 @@
+import { restoreSession, onSessionChange } from './api.js';
+import { defineRoutes, configureRouter, start, render } from './router.js';
+import { mount, loadShop, refreshNav } from './layout.js';
+import { menuView } from './views/menu.js';
+import { cartView } from './views/cart.js';
+import { accountView, staffHomeView } from './views/account.js';
+import { loginView, registerView, verifyView, forgotView, resetView } from './views/auth.js';
+
+defineRoutes([
+  { path: '/menu', view: menuView, nav: 'menu' },
+  { path: '/cart', view: cartView, nav: 'cart' },
+  { path: '/account', view: accountView, nav: 'account' },
+  { path: '/staff', view: staffHomeView, nav: 'home', access: ['staff', 'owner'] },
+  { path: '/owner', view: staffHomeView, nav: 'home', access: ['owner'] },
+  { path: '/login', view: loginView, layout: 'auth', access: 'guest' },
+  { path: '/register', view: registerView, layout: 'auth', access: 'guest' },
+  { path: '/verify', view: verifyView, layout: 'auth', access: 'guest' },
+  { path: '/forgot', view: forgotView, layout: 'auth', access: 'guest' },
+  { path: '/reset', view: resetView, layout: 'auth', access: 'guest' },
+]);
+configureRouter({ mount });
+
+// Signing out (or an expired session) while on a page that needs a login sends the user back to the menu.
+let signedIn = false;
+onSessionChange((user) => {
+  const was = signedIn;
+  signedIn = Boolean(user);
+  if (was && !user) location.hash = '#/menu';
+  refreshNav();
+});
+
+await Promise.all([restoreSession(), loadShop()]);
+await start();

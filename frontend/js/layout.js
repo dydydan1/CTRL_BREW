@@ -1,0 +1,78 @@
+import { h, icon, clear } from './dom.js';
+import { getUser, get } from './api.js';
+import { cartCount, onCartChange } from './cart.js';
+import { roleHome } from './format.js';
+
+let current = null; // { name, root, main, ... }
+let activeNav = null;
+let shop = null;
+
+function navItems(user) {
+  if (user?.role === 'owner') return [{ key: 'home', label: 'Home', href: '#/owner', icon: 'home' }, { key: 'account', label: 'Account', href: '#/account', icon: 'user' }];
+  if (user?.role === 'staff') return [{ key: 'home', label: 'Home', href: '#/staff', icon: 'home' }, { key: 'account', label: 'Account', href: '#/account', icon: 'user' }];
+  return [
+    { key: 'menu', label: 'Menu', href: '#/menu', icon: 'menu' },
+    { key: 'cart', label: 'Cart', href: '#/cart', icon: 'cart', badge: cartCount() },
+    { key: 'account', label: user ? 'Account' : 'Sign in', href: '#/account', icon: 'user' },
+  ];
+}
+
+const link = (item) => h('a', { class: 'nav-link', href: item.href, 'aria-current': item.key === activeNav ? 'page' : null },
+  icon(item.icon), item.label, item.badge ? h('span', { class: 'badge-count', 'aria-label': `${item.badge} items` }, item.badge) : null);
+
+const pill = () => shop == null ? null
+  : h('span', { class: 'open-pill', 'data-open': String(shop.isOpenNow) }, shop.isOpenNow ? 'Open now' : 'Closed now');
+
+export function refreshNav() {
+  if (current?.name !== 'shell') return;
+  const items = navItems(getUser());
+  clear(current.tabs).append(...items.map(link));
+  clear(current.side).append(...items.map(link));
+  clear(current.pillTop).append(pill() ?? '');
+  clear(current.pillSide).append(pill() ?? '');
+}
+
+export const getShop = () => shop;
+export async function loadShop() {
+  try { shop = await get('/business', { auth: false }); } catch { /* the pill just stays hidden */ }
+  refreshNav();
+  return shop;
+}
+
+function buildShell() {
+  const user = getUser();
+  const home = roleHome(user?.role);
+  const brand = () => h('a', { class: 'wordmark', href: home }, 'Top G', h('small', null, 'Fog and Brew'));
+  const tabs = h('nav', { class: 'tabbar', 'aria-label': 'Main' });
+  const side = h('nav', { 'aria-label': 'Main' });
+  const pillTop = h('div');
+  const pillSide = h('div');
+  const main = h('main', { class: 'main', id: 'main', tabindex: '-1' });
+  const root = h('div', { class: 'shell' },
+    h('a', { class: 'sr-only', href: '#main' }, 'Skip to content'),
+    h('header', { class: 'appbar' }, brand(), pillTop),
+    h('aside', { class: 'sidebar' }, brand(), side, pillSide),
+    main, tabs);
+  return { name: 'shell', root, main, tabs, side, pillTop, pillSide };
+}
+
+function buildAuth() {
+  const main = h('main', { class: 'auth', id: 'main', tabindex: '-1' });
+  return { name: 'auth', root: main, main };
+}
+
+// Called by the router before each page; keeps the shell in place between pages so the nav does not flicker.
+export function mount(name, route) {
+  const same = current?.name === name && (name === 'auth' || current.homeFor === getUser()?.role);
+  if (!same) {
+    current = name === 'shell' ? buildShell() : buildAuth();
+    current.homeFor = getUser()?.role;
+    document.getElementById('app').replaceChildren(current.root);
+  }
+  activeNav = route.nav ?? null;
+  refreshNav();
+  return current.main;
+}
+
+onCartChange(refreshNav);
+setInterval(loadShop, 60_000);

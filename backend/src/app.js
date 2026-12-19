@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
@@ -11,6 +13,8 @@ import { createMailerFromEnv } from './services/mailer.js';
 import { createXenditFromEnv } from './services/xendit.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { AppError } from './utils/AppError.js';
+
+const WEB_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../frontend');
 
 export function createApp({ db, mailer = createMailerFromEnv(env, logger), xendit = createXenditFromEnv() }) {
   const app = express();
@@ -28,7 +32,17 @@ export function createApp({ db, mailer = createMailerFromEnv(env, logger), xendi
     },
   }));
 
-  app.use(helmet());
+  // The web app's product photos are https links, so images may come from any https host; scripts stay same-origin only.
+  // Browsers treat http://localhost as secure, but Safari upgrades it to https, so that rule is for production only.
+  app.use(helmet({
+    contentSecurityPolicy: {
+      directives: {
+        ...helmet.contentSecurityPolicy.getDefaultDirectives(),
+        'img-src': ["'self'", 'data:', 'https:'],
+        'upgrade-insecure-requests': env.NODE_ENV === 'production' ? [] : null,
+      },
+    },
+  }));
   // Mobile apps send no Origin header and are allowed; browsers must be on the allow-list.
   app.use(cors({ origin: env.CORS_ORIGINS }));
   app.use('/api', rateLimit({
@@ -43,6 +57,9 @@ export function createApp({ db, mailer = createMailerFromEnv(env, logger), xendi
   app.use(express.json({ limit: '100kb' }));
 
   app.use('/api/v1', createApiRouter({ db, mailer, xendit }));
+
+  // The web app (frontend/): plain files, hash routes, so no fallback route is needed.
+  app.use(express.static(WEB_DIR));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

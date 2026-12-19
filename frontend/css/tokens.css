@@ -1,0 +1,90 @@
+/* Theme: the sage palette and Inter type from the CTRL BREW design card.
+   Every colour in the app comes from this file; nothing else hard-codes a colour. */
+
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../fonts/inter-latin-ext-wght-normal.woff2) format('woff2-variations');
+  /* Includes the peso sign (U+20B1). */
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Inter Variable';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../fonts/inter-latin-wght-normal.woff2) format('woff2-variations');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+  /* Sage scale, sampled from the card (500 is the card background). */
+  --sage-50: #f5f7f4;
+  --sage-100: #dae1d9;
+  --sage-200: #bfcbbd;
+  --sage-300: #a4b5a2;
+  --sage-400: #89a086;
+  --sage-500: #6f8a6b;
+  --sage-600: #576e54;
+  --sage-700: #3f503e;
+  --sage-800: #293328;
+  --sage-900: #111610;
+  --white: #ffffff;
+  --ink: #1b1b1b;
+  /* The palette has no red; errors use one muted clay tone that sits well beside sage. */
+  --clay-700: #8f342b;
+  --clay-100: #f3dcd8;
+
+  /* Roles. Contrast checked: white on sage-600 5.6:1, ink on sage-500 4.8:1, sage-600 on sage-50 5.2:1.
+     White on sage-500 is 3.8:1, so it is used for large headings only. */
+  --bg: var(--sage-50);
+  --surface: var(--white);
+  --text: var(--sage-900);
+  --muted: var(--sage-600);
+  --line: var(--sage-100);
+  --brand: var(--sage-500);
+  --brand-strong: var(--sage-600);
+  --on-brand-large: var(--white);
+  --on-brand: var(--ink);
+  --action: var(--ink);
+  --on-action: var(--white);
+  --focus: var(--sage-700);
+  --danger: var(--clay-700);
+  --danger-bg: var(--clay-100);
+
+  --font-sans: 'Inter Variable', Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'JetBrains Mono', SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Type scale from the card: 12 14 16 18 20 24 28 32 36 40. */
+  --fs-12: 0.75rem;
+  --fs-14: 0.875rem;
+  --fs-16: 1rem;
+  --fs-18: 1.125rem;
+  --fs-20: 1.25rem;
+  --fs-24: 1.5rem;
+  --fs-28: 1.75rem;
+  --fs-32: 2rem;
+  --fs-36: 2.25rem;
+  --fs-40: 2.5rem;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-pill: 999px;
+  --scrim: rgb(17 22 16 / 55%);
+  --hover-on-brand: rgb(255 255 255 / 25%);
+  --shadow: 0 1px 2px rgb(17 22 16 / 6%), 0 6px 20px rgb(17 22 16 / 6%);
+
+  --appbar-h: 56px;
+  --tabbar-h: 64px;
+  --sidebar-w: 232px;
+}

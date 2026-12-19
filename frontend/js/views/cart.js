@@ -1,0 +1,41 @@
+import { h } from '../dom.js';
+import { peso } from '../format.js';
+import { empty } from '../ui.js';
+import { cartItems, cartSubtotal, lineTotal, setQuantity, clearCart, onCartChange } from '../cart.js';
+
+let stop = null; // only the cart page on screen listens
+
+export function cartView() {
+  const root = h('div', null);
+  const draw = () => {
+    const items = cartItems();
+    const head = h('div', { class: 'page-head' }, h('p', { class: 'eyebrow' }, 'Your order'), h('h1', null, 'Cart'));
+    if (!items.length) {
+      root.replaceChildren(head, empty('Your cart is empty', 'Pick something from the menu to get started.', h('a', { class: 'btn btn-primary', href: '#/menu' }, 'Browse the menu')));
+      return;
+    }
+    const lines = items.map((item) => h('div', { class: 'card line' },
+      h('div', { class: 'stack' },
+        h('h3', null, item.name),
+        item.selections.length > 0 && h('p', { class: 'opts' }, item.selections.map((g) => `${g.groupName}: ${g.choices.map((c) => c.name).join(', ')}`).join(' · ')),
+        item.note && h('p', { class: 'note' }, `“${item.note}”`)),
+      h('strong', { class: 'money' }, peso(lineTotal(item))),
+      h('div', { class: 'line-actions' },
+        h('div', { class: 'stepper', role: 'group', 'aria-label': `Quantity of ${item.name}` },
+          h('button', { type: 'button', 'aria-label': 'One less', onclick: () => setQuantity(item.key, item.quantity - 1) }, '−'),
+          h('output', null, item.quantity),
+          h('button', { type: 'button', 'aria-label': 'One more', onclick: () => setQuantity(item.key, item.quantity + 1) }, '+')),
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => setQuantity(item.key, 0) }, 'Remove'))));
+    root.replaceChildren(head,
+      h('div', { class: 'list' }, lines),
+      h('div', { class: 'section card totals' },
+        h('div', { class: 'row' }, h('span', null, 'Subtotal'), h('span', { class: 'money' }, peso(cartSubtotal()))),
+        h('p', { class: 'muted' }, 'Discounts and the final price are confirmed at checkout.'),
+        h('button', { class: 'btn btn-primary btn-block', type: 'button', disabled: true }, 'Checkout opens in the next update'),
+        h('button', { class: 'btn btn-ghost btn-block', type: 'button', onclick: clearCart }, 'Clear cart')));
+  };
+  draw();
+  stop?.();
+  stop = onCartChange(draw);
+  return root;
+}
