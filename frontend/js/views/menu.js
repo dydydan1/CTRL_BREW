@@ -1,14 +1,12 @@
 import { h, fill } from '../dom.js';
 import { get } from '../api.js';
 import { peso } from '../format.js';
-import { openSheet, skeletons, empty, toast } from '../ui.js';
+import { openSheet, skeletons, empty, toast, thumb } from '../ui.js';
 import { addToCart } from '../cart.js';
 import { getShop } from '../layout.js';
 
-const initial = (name) => name.trim().charAt(0).toUpperCase();
-
 function productCard(product, onOpen) {
-  const media = h('div', { class: 'product-media' }, product.imageUrl ? h('img', { src: product.imageUrl, alt: '', loading: 'lazy' }) : initial(product.name));
+  const media = thumb(product.imageUrl, 'product-media');
   return h('button', {
     class: 'product', type: 'button', 'aria-disabled': product.isAvailable ? null : 'true',
     'aria-label': `${product.name}, ${peso(product.basePriceCentavos)}${product.isAvailable ? '' : ', sold out'}`,
@@ -16,8 +14,9 @@ function productCard(product, onOpen) {
   }, media, h('div', { class: 'product-body' },
     h('h3', null, product.name),
     product.description && h('p', null, product.description),
-    h('span', { class: 'price money' }, peso(product.basePriceCentavos)),
-    !product.isAvailable && h('span', { class: 'tag' }, 'Sold out')));
+    h('div', { class: 'product-foot' },
+      h('span', { class: 'price money' }, peso(product.basePriceCentavos)),
+      product.isAvailable ? h('span', { class: 'product-add', 'aria-hidden': 'true' }, '+') : h('span', { class: 'tag' }, 'Sold out'))));
 }
 
 // The sheet where a customer picks options, quantity and a note, then adds the item to the cart.

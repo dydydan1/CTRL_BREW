@@ -75,10 +75,17 @@ export function openSheet({ title, subtitle, body, footer }) {
   return { close, dialog };
 }
 
+// Product picture, or a quiet cup icon on sage when there is no photo.
+export function thumb(url, cls = 'thumb') {
+  return h('div', { class: cls }, url ? h('img', { src: url, alt: '', loading: 'lazy' }) : icon('menu'));
+}
+// Small status label. tone: ok | warn | off | bad
+export const badge = (text, tone = 'ok') => h('span', { class: `badge badge-${tone}` }, text);
+
 export const skeletons = (n = 6) => h('div', { class: 'grid', 'aria-busy': 'true', 'aria-label': 'Loading' }, Array.from({ length: n }, () => h('div', { class: 'skeleton' })));
 
 export function empty(title, text, action) {
-  return h('div', { class: 'empty' }, h('h2', null, title), text && h('p', null, text), action);
+  return h('div', { class: 'empty' }, h('div', { class: 'empty-icon' }, icon('menu')), h('h2', null, title), text && h('p', null, text), action);
 }
 
 // A labelled on/off switch row. `onChange(isOn)` saves the change; on failure the switch goes back and a toast explains.

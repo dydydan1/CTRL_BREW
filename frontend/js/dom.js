@@ -43,6 +43,7 @@ const ICONS = {
   store: 'M4 9l1-5h14l1 5M4 9h16M5 9v11h14V9M9 20v-6h6v6',
   home: 'M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-8z',
   close: 'M6 6l12 12M18 6L6 18',
+  logout: 'M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 8l4 4-4 4M20 12H9',
 };
 export function icon(name) {
   const svg = document.createElementNS(NS, 'svg');

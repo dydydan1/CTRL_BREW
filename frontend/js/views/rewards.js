@@ -65,18 +65,23 @@ export function rewardsView() {
       });
     };
 
+    const next = rewards.filter((r) => r.requiredPoints > free).sort((a, b) => a.requiredPoints - b.requiredPoints)[0];
     fill(root,
       h('div', { class: 'page-head' }, h('p', { class: 'eyebrow' }, 'Loyalty'), h('h1', null, 'Rewards')),
       h('section', { class: 'points-card' },
         h('p', { class: 'eyebrow' }, 'Your points'),
         h('p', { class: 'points-big money' }, summary.balance),
+        next && h('div', { class: 'points-progress' },
+          h('progress', { max: next.requiredPoints, value: Math.min(free, next.requiredPoints), 'aria-label': `Progress to ${next.name}` }),
+          h('p', { class: 'points-note' }, `${next.requiredPoints - free} more points to ${next.name}`)),
         held > 0 && h('p', { class: 'points-note' }, `${held} held for codes you have not used yet · ${free} free`),
         h('p', { class: 'points-note' }, 'Earn points on every completed, paid order.')),
-      codes.some((c) => c.status === 'active') && h('section', { class: 'section stack' }, h('p', { class: 'eyebrow' }, 'Your codes'),
+      codes.some((c) => c.status === 'active') && h('section', { class: 'section stack' }, h('h2', { class: 'section-title' }, 'Your codes'),
         codes.filter((c) => c.status === 'active').map((c) => h('a', { class: 'card order-card', href: `#/rewards/code/${c.id}` },
           h('div', { class: 'row' }, h('strong', null, c.rewardName), h('span', { class: 'status', 'data-status': 'confirmed' }, STATUS_TEXT[c.status])),
           h('p', { class: 'muted small' }, `Expires ${when(c.expiresAt)} · tap to show the QR code`)))),
-      h('section', { class: 'section stack' }, h('p', { class: 'eyebrow' }, 'Choose a reward'),
+      h('div', { class: 'split' },
+      h('section', { class: 'stack' }, h('h2', { class: 'section-title' }, 'Choose a reward'),
         rewards.length ? h('div', { class: 'grid' }, rewards.map((r) => h('div', { class: 'card reward' },
           h('h3', null, r.name),
           r.description && h('p', { class: 'muted small' }, r.description),
@@ -84,11 +89,11 @@ export function rewardsView() {
           h('button', { class: 'btn btn-primary', type: 'button', disabled: free < r.requiredPoints, onclick: () => redeem(r) },
             free >= r.requiredPoints ? 'Redeem' : `${r.requiredPoints - free} more points`))))
           : empty('No rewards yet', 'The shop has not added rewards. Check back soon.')),
-      h('section', { class: 'section stack' }, h('p', { class: 'eyebrow' }, 'History'),
+      h('section', { class: 'stack' }, h('h2', { class: 'section-title' }, 'Points history'),
         history.length ? h('div', { class: 'card switch-list' }, history.map((x) => h('div', { class: 'switch-row' },
           h('span', { class: 'stack-xs' }, h('strong', null, REASON[x.type] ?? x.type), h('span', { class: 'muted small' }, [x.orderNumber && `#${x.orderNumber}`, x.note, when(x.createdAt)].filter(Boolean).join(' · '))),
           h('strong', { class: `money ${x.points < 0 ? 'minus' : 'plus'}` }, `${x.points > 0 ? '+' : ''}${x.points}`))))
-          : h('p', { class: 'muted' }, 'No points yet. They show up here after your first completed order.')));
+          : h('p', { class: 'muted card' }, 'No points yet. They show up here after your first completed order.'))));
   };
   load().catch((error) => fill(root, h('div', { class: 'alert alert-error', role: 'alert' }, error.message)));
   return root;

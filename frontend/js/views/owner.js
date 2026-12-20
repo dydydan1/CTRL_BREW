@@ -1,7 +1,7 @@
 import { h, fill } from '../dom.js';
 import { get, post, put, api, getUser, uploadPhoto, ApiError } from '../api.js';
 import { peso } from '../format.js';
-import { empty, toast, skeletons, openSheet, alertBox, field, submitWith } from '../ui.js';
+import { empty, toast, skeletons, openSheet, alertBox, field, submitWith, thumb, badge } from '../ui.js';
 import { promosTab, rewardsTab } from './owner-promos.js';
 
 const manilaDay = (offset = 0) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Manila' }).format(new Date(Date.now() + offset * 86_400_000));
@@ -82,34 +82,41 @@ export function ownerHomeView() {
         stat('Completed orders, 7 days', revenue.totals.completedOrders),
         stat('Orders today', orders.totalOrders),
         stat('Being handled now', open)),
-      h('section', { class: 'card' }, h('p', { class: 'eyebrow' }, 'Net sales per day'), bars(revenue.series)),
-      h('section', null, h('p', { class: 'eyebrow' }, 'Best sellers, 7 days'),
-        products.bestSelling.length
-          ? h('div', { class: 'card list' }, products.bestSelling.map((p) => h('div', { class: 'row' }, h('strong', null, p.name), h('span', { class: 'muted small nowrap' }, `${p.quantitySold} sold · ${peso(p.salesCentavos)}`))))
-          : h('p', { class: 'muted' }, 'No sales yet.')),
-      h('section', null, h('p', { class: 'eyebrow' }, 'Go to'),
+      h('div', { class: 'dash-split' },
+        h('section', { class: 'card' }, h('h2', null, 'Net sales per day'), bars(revenue.series)),
+        h('section', { class: 'card' }, h('h2', null, 'Best sellers'),
+          products.bestSelling.length
+            ? h('ol', { class: 'ranked' }, products.bestSelling.map((p, i) => h('li', null, h('span', { class: 'rank' }, i + 1), h('strong', { class: 'grow' }, p.name), h('span', { class: 'sold' }, h('span', { class: 'money' }, peso(p.salesCentavos)), h('span', { class: 'muted small' }, `${p.quantitySold} sold`)))))
+            : h('p', { class: 'muted' }, 'No sales in the last 7 days yet.'))),
+      h('section', null, h('h2', { class: 'section-title' }, 'Quick actions'),
         h('div', { class: 'tiles' }, [['Sales and reports', '#/owner/reports'], ['Customers and refunds', '#/owner/business'], ['Menu and offers', '#/owner/menu'], ['Order queue', '#/staff'], ['Sold-out switches', '#/staff/availability'], ['Scan a reward', '#/staff/scan']]
           .map(([text, href]) => h('a', { class: 'tile', href }, text)))));
   }).catch((error) => fill(body, err(error)));
   return root;
 }
-export const stat = (label, value) => h('div', { class: 'card stat' }, h('p', { class: 'eyebrow' }, label), h('p', { class: 'stat-value money' }, value));
+export const stat = (label, value) => h('div', { class: 'card stat' }, h('p', { class: 'stat-label' }, label), h('p', { class: 'stat-value money' }, value));
 
 const SVG = 'http://www.w3.org/2000/svg';
 export function bars(series) {
-  const max = Math.max(1, ...series.map((s) => s.netRevenueCentavos));
+  const max = Math.max(...series.map((s) => s.netRevenueCentavos));
+  if (!series.length || max <= 0) return h('p', { class: 'muted chart-empty' }, 'No sales in this period yet. Completed orders will appear here.');
   const w = 100 / series.length;
   const svg = document.createElementNS(SVG, 'svg');
   svg.setAttribute('viewBox', '0 0 100 40'); svg.setAttribute('preserveAspectRatio', 'none'); svg.setAttribute('class', 'bars'); svg.setAttribute('role', 'img');
   svg.setAttribute('aria-label', `Net sales per day: ${series.map((s) => `${s.period} ${peso(s.netRevenueCentavos)}`).join(', ')}`);
+  [10, 20, 30].forEach((y) => { const line = document.createElementNS(SVG, 'line'); line.setAttribute('x1', '0'); line.setAttribute('x2', '100'); line.setAttribute('y1', String(y)); line.setAttribute('y2', String(y)); line.setAttribute('class', 'grid-line'); svg.append(line); });
   series.forEach((s, i) => {
     const rect = document.createElementNS(SVG, 'rect');
     const height = Math.max(0.6, (s.netRevenueCentavos / max) * 38);
-    rect.setAttribute('x', String(i * w + w * 0.15)); rect.setAttribute('width', String(w * 0.7));
+    rect.setAttribute('x', String(i * w + w * 0.18)); rect.setAttribute('width', String(w * 0.64)); rect.setAttribute('rx', '1');
     rect.setAttribute('y', String(40 - height)); rect.setAttribute('height', String(height)); rect.setAttribute('class', 'bar');
     svg.append(rect);
   });
-  return h('div', null, svg, h('div', { class: 'row muted small' }, h('span', null, series[0].period.slice(5)), h('span', null, series.at(-1).period.slice(5))));
+  const day = (period) => new Date(`${period}T12:00:00+08:00`).toLocaleDateString('en-PH', { weekday: 'short', timeZone: 'Asia/Manila' });
+  const labels = h('div', { class: 'bar-labels' },
+    series.map((s) => h('span', null, h('strong', null, day(s.period)), h('span', { class: 'money' }, s.netRevenueCentavos ? peso(s.netRevenueCentavos).replace(/\.00$/, '') : '—'))));
+  labels.style.gridTemplateColumns = `repeat(${series.length}, minmax(0, 1fr))`; // CSSOM, allowed by the CSP
+  return h('div', null, svg, labels);
 }
 
 // ---- Menu management ----
@@ -131,14 +138,15 @@ export function menuAdminView() {
 
 async function productsTab(body, redraw) {
   const [{ categories }, { products }, { optionGroups }] = await Promise.all([get('/catalog/categories'), get('/catalog/products', { query: { includeArchived: 'true' } }), get('/catalog/option-groups')]);
-  const add = h('button', { class: 'btn btn-primary btn-block', type: 'button', disabled: categories.length === 0, onclick: () => productSheet(null, categories, optionGroups, redraw) }, 'Add a product');
+  const add = h('button', { class: 'btn btn-primary', type: 'button', disabled: categories.length === 0, onclick: () => productSheet(null, categories, optionGroups, redraw) }, 'Add a product');
   fill(body, add, categories.length === 0 && h('p', { class: 'muted' }, 'Add a category first.'),
     categories.map((c) => {
       const rows = products.filter((p) => p.categoryId === c.id);
-      return rows.length && h('section', { class: 'stack' }, h('p', { class: 'eyebrow' }, c.name),
-        h('div', { class: 'card rows' }, rows.map((p) => h('button', { class: 'list-row', type: 'button', onclick: () => productSheet(p.id, categories, optionGroups, redraw) },
-          h('span', { class: 'stack-xs' }, h('strong', null, p.name), h('span', { class: 'muted small' }, p.isArchived ? 'Archived' : p.isAvailable ? 'On the menu' : 'Sold out')),
-          h('span', { class: 'money' }, peso(p.basePriceCentavos))))));
+      return rows.length && h('section', { class: 'stack' }, h('h2', { class: 'section-title' }, c.name, h('span', { class: 'muted small' }, ` ${rows.length}`)),
+        h('div', { class: 'card rows cols' }, rows.map((p) => h('button', { class: 'list-row', type: 'button', onclick: () => productSheet(p.id, categories, optionGroups, redraw) },
+          thumb(p.imageUrl, 'thumb thumb-sm'),
+          h('span', { class: 'stack-xs grow' }, h('strong', { class: 'item-name' }, p.name), p.isArchived ? badge('Archived', 'off') : p.isAvailable ? badge('On the menu', 'ok') : badge('Sold out', 'warn')),
+          h('span', { class: 'money item-price' }, peso(p.basePriceCentavos))))));
     }));
 }
 

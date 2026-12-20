@@ -53,9 +53,9 @@ async function hoursTab(body, redraw) {
     await put('/settings/hours', { days: rows.map((r) => ({ weekday: r.weekday, isOpen: r.on.checked, openTime: r.on.checked ? r.from.value : null, closeTime: r.on.checked ? r.to.value : null })) });
     toast('Saved'); redraw();
   }));
-  fill(body, h('form', { class: 'stack', novalidate: true, onsubmit: (e) => e.preventDefault() },
-    h('section', { class: 'card stack' }, h('p', { class: 'eyebrow' }, 'Opening hours'), h('p', { class: 'muted small' }, 'Closing earlier than opening means it closes after midnight.'), rows.map((r) => r.el)),
-    h('section', { class: 'card stack' }, name.el, lead.el, ahead.el),
+  fill(body, h('form', { class: 'stack settings-form', novalidate: true, onsubmit: (e) => e.preventDefault() },
+    h('section', { class: 'card stack' }, h('h2', null, 'Opening hours'), h('p', { class: 'muted small' }, 'Closing earlier than opening means it closes after midnight.'), rows.map((r) => r.el)),
+    h('section', { class: 'card stack' }, h('h2', null, 'Ordering rules'), name.el, lead.el, ahead.el),
     alert, save));
 }
 

@@ -28,14 +28,15 @@ export function cartView() {
           h('button', { type: 'button', 'aria-label': 'One more', onclick: () => setQuantity(item.key, item.quantity + 1) }, '+')),
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => setQuantity(item.key, 0) }, 'Remove'))));
     fill(root, head,
-      h('div', { class: 'list' }, lines),
-      h('div', { class: 'section card totals' },
-        h('div', { class: 'row' }, h('span', null, 'Subtotal'), h('span', { class: 'money' }, peso(cartSubtotal()))),
+      h('div', { class: 'cart-layout' }, h('div', { class: 'list' }, lines),
+      h('div', { class: 'card totals' },
+        h('h2', null, 'Order summary'),
+        h('div', { class: 'row' }, h('span', null, `Subtotal (${items.reduce((n, i) => n + i.quantity, 0)} ${items.reduce((n, i) => n + i.quantity, 0) === 1 ? 'item' : 'items'})`), h('strong', { class: 'money grand' }, peso(cartSubtotal()))),
         h('p', { class: 'muted' }, 'Discounts and the final price are confirmed at checkout.'),
         getUser()
           ? h('a', { class: 'btn btn-primary btn-block', href: '#/checkout' }, 'Checkout')
           : h('a', { class: 'btn btn-primary btn-block', href: '#/login?next=%23%2Fcheckout' }, 'Sign in to checkout'),
-        h('button', { class: 'btn btn-ghost btn-block', type: 'button', onclick: clearCart }, 'Clear cart')));
+        h('button', { class: 'btn btn-ghost btn-block', type: 'button', onclick: clearCart }, 'Clear cart'))));
   };
   draw();
   stop?.();

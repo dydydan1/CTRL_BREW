@@ -1,5 +1,7 @@
 import { h, icon, clear } from './dom.js';
-import { getUser, get } from './api.js';
+import { getUser, get, logout } from './api.js';
+import { go } from './router.js';
+import { openSheet } from './ui.js';
 import { cartCount, onCartChange } from './cart.js';
 import { roleHome } from './format.js';
 
@@ -31,6 +33,18 @@ const link = (item) => h('a', { class: 'nav-link', href: item.href, 'aria-curren
 const pill = () => shop == null ? null
   : h('span', { class: 'open-pill', 'data-open': String(shop.isOpenNow) }, shop.isOpenNow ? 'Open now' : 'Closed now');
 
+// Asks first, then uses the normal logout and returns to the menu.
+function confirmSignOut() {
+  const yes = h('button', { class: 'btn btn-primary', type: 'button' }, 'Sign out');
+  const no = h('button', { class: 'btn btn-light', type: 'button' }, 'Stay signed in');
+  const sheet = openSheet({ title: 'Sign out?', body: h('p', { class: 'muted' }, 'You will need to sign in again to order or manage the shop.'), footer: [no, yes] });
+  no.addEventListener('click', sheet.close);
+  yes.addEventListener('click', async () => { yes.disabled = true; sheet.close(); await logout(); go('#/menu'); });
+}
+const signOutButton = () => getUser()
+  ? h('button', { class: 'signout', type: 'button', 'aria-label': 'Sign out', onclick: confirmSignOut }, icon('logout'), h('span', null, 'Sign out'))
+  : null;
+
 const bell = () => getUser()?.role === 'customer'
   ? h('a', { class: 'bell', href: '#/notifications', 'aria-label': unread ? `Notifications, ${unread} new` : 'Notifications', 'aria-current': activeNav === 'notifications' ? 'page' : null },
     icon('bell'), unread ? h('span', { class: 'badge-count' }, unread) : null)
@@ -43,7 +57,8 @@ export function refreshNav() {
   clear(current.side).append(...items.map(link), ...(getUser()?.role === 'customer' ? [link({ key: 'notifications', label: 'Notifications', href: '#/notifications', icon: 'bell', badge: unread })] : []));
   clear(current.bell).append(bell() ?? '');
   clear(current.pillTop).append(pill() ?? '');
-  clear(current.pillSide).append(pill() ?? '');
+  clear(current.pillSide).append(pill() ?? '', signOutButton() ?? '');
+  clear(current.outTop).append(signOutButton() ?? '');
 }
 
 export const getShop = () => shop;
@@ -68,14 +83,15 @@ function buildShell() {
   const side = h('nav', { 'aria-label': 'Main' });
   const pillTop = h('div');
   const bellHost = h('div', { class: 'appbar-end' });
-  const pillSide = h('div');
+  const outTop = h('div');
+  const pillSide = h('div', { class: 'side-foot' });
   const main = h('main', { class: 'main', id: 'main', tabindex: '-1' });
   const root = h('div', { class: 'shell' },
     h('a', { class: 'sr-only', href: '#main' }, 'Skip to content'),
-    h('header', { class: 'appbar' }, brand(), h('div', { class: 'appbar-right' }, pillTop, bellHost)),
+    h('header', { class: 'appbar' }, brand(), h('div', { class: 'appbar-right' }, pillTop, bellHost, outTop)),
     h('aside', { class: 'sidebar' }, brand(), side, pillSide),
     main, tabs);
-  return { name: 'shell', root, main, tabs, side, pillTop, pillSide, bell: bellHost };
+  return { name: 'shell', root, main, tabs, side, pillTop, pillSide, outTop, bell: bellHost };
 }
 
 function buildAuth() {

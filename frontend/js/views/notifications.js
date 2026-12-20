@@ -1,7 +1,7 @@
 import { h, fill } from '../dom.js';
 import { get, post } from '../api.js';
 import { when } from '../format.js';
-import { empty, toast, skeletons } from '../ui.js';
+import { empty, toast, skeletons, badge } from '../ui.js';
 import { go } from '../router.js';
 import { loadUnread } from '../layout.js';
 
@@ -30,16 +30,16 @@ export function notificationsView() {
       markAll,
       items.length === 0
         ? empty('Nothing yet', 'Order updates, payments and points show up here.')
-        : h('div', { class: 'list section' }, items.map((n) => h('button', {
+        : h('div', { class: 'list section notice-list' }, items.map((n) => h('button', {
           class: `card notice ${n.isRead ? '' : 'unread'}`.trim(), type: 'button',
           async onclick() {
             if (!n.isRead) { await post(`/notifications/${n.id}/read`).catch(() => {}); loadUnread(); }
             const to = target(n);
             if (to) go(to); else await load();
           },
-        }, h('div', { class: 'row' }, h('strong', null, n.title), h('span', { class: 'muted small nowrap' }, when(n.createdAt))),
-        h('p', null, n.body),
-        h('span', { class: 'eyebrow' }, LABEL[n.category] ?? n.category)))));
+        }, h('div', { class: 'row' }, h('strong', { class: 'notice-title' }, n.title), h('span', { class: 'muted small nowrap' }, when(n.createdAt))),
+        h('p', { class: 'muted' }, n.body),
+        h('div', { class: 'row-start' }, badge(LABEL[n.category] ?? n.category, 'off'), !n.isRead && badge('New', 'ok'))))));
   };
   load().catch((error) => fill(root, h('div', { class: 'alert alert-error', role: 'alert' }, error.message)));
   const timer = setInterval(() => { if (!root.isConnected) return clearInterval(timer); if (document.visibilityState === 'visible') load().catch(() => {}); }, 30_000);

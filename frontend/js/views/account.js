@@ -14,15 +14,17 @@ export function accountView({ user }) {
   }
   const root = h('div', null, h('div', { class: 'page-head' }, h('p', { class: 'eyebrow' }, 'Account'), h('h1', null, user.fullName ?? 'Account')));
   const details = h('div', { class: 'card' });
-  root.append(details, h('div', { class: 'section' },
-    h('div', { class: 'stack' },
-      h('button', { class: 'btn btn-light btn-block', type: 'button', onclick: () => editProfile(details, load) }, 'Edit name and language'),
-      h('button', { class: 'btn btn-light btn-block', type: 'button', onclick: changePassword }, 'Change password'),
-      h('a', { class: 'btn btn-light btn-block', href: '#/help' }, 'News and help'),
-      h('button', { class: 'btn btn-ghost btn-block', type: 'button', async onclick() { await logout(); go('#/menu'); } }, 'Sign out'))));
+  const grid = h('div', { class: 'account-grid' },
+    h('div', { class: 'stack-lg' },
+      h('section', { class: 'stack' }, h('h2', null, 'Your details'), details),
+      h('div', { class: 'actions-grid' },
+        h('button', { class: 'btn btn-light', type: 'button', onclick: () => editProfile(details, load) }, 'Edit profile'),
+        h('button', { class: 'btn btn-light', type: 'button', onclick: changePassword }, 'Change password'),
+        h('a', { class: 'btn btn-light', href: '#/help' }, 'News and help'))));
+  root.append(grid);
   if (user.role === 'customer') {
     const prefs = h('div', { class: 'card switch-list' });
-    root.append(h('div', { class: 'section' }, h('h2', null, 'Notifications'), prefs, h('a', { class: 'btn btn-light btn-block', href: '#/notifications' }, 'See my notifications')));
+    grid.append(h('section', { class: 'stack' }, h('h2', null, 'Notifications'), prefs, h('a', { class: 'btn btn-light', href: '#/notifications' }, 'See my notifications')));
     loadPrefs(prefs);
   }
   const load = () => get('/users/me').then(({ user: me }) => {

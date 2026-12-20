@@ -53,15 +53,15 @@ export function ordersView() {
     const live = orders.filter((o) => LIVE.includes(o.status));
     const past = orders.filter((o) => !LIVE.includes(o.status));
     const card = (o) => h('a', { class: 'card order-card', href: `#/orders/${o.id}` },
-      h('div', { class: 'row' }, h('strong', null, `#${o.orderNumber}`), statusChip(o.status)),
+      h('div', { class: 'row' }, h('strong', { class: 'order-no' }, `#${o.orderNumber}`), statusChip(o.status)),
       h('p', { class: 'muted' }, o.items.map((i) => `${i.quantity} × ${i.name}`).join(', ')),
       h('div', { class: 'row' },
         h('span', { class: 'muted small' }, o.scheduledFor ? `For ${when(o.scheduledFor)}` : when(o.createdAt)),
-        h('span', { class: 'money' }, peso(o.totalCentavos))),
+        h('strong', { class: 'money' }, peso(o.totalCentavos))),
       o.timeProposal && h('p', { class: 'alert alert-info' }, 'The shop suggested a new time. Tap to answer.'));
     fill(list, 
-      live.length > 0 && h('section', { class: 'stack' }, h('p', { class: 'eyebrow' }, 'In progress'), live.map(card)),
-      past.length > 0 && h('section', { class: 'stack section' }, h('p', { class: 'eyebrow' }, 'Past'), past.map(card)));
+      live.length > 0 && h('section', { class: 'stack' }, h('h2', { class: 'section-title' }, 'In progress'), h('div', { class: 'cards-grid' }, live.map(card))),
+      past.length > 0 && h('section', { class: 'stack section' }, h('h2', { class: 'section-title' }, 'Past orders'), h('div', { class: 'cards-grid' }, past.map(card))));
   };
   load().catch((error) => fill(list, h('div', { class: 'alert alert-error', role: 'alert' }, error.message)));
   poll(root, load);
