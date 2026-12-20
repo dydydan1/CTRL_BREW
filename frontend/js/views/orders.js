@@ -1,3 +1,4 @@
+import { reviewSheet } from './help.js';
 import { h, fill } from '../dom.js';
 import { get, post, ApiError } from '../api.js';
 import { peso, when, STATUS, paymentText, manilaInput, fromManilaInput } from '../format.js';
@@ -191,7 +192,8 @@ export function orderDetailView({ params }) {
             h('div', { class: 'row' }, h('span', null, 'Subtotal'), h('span', { class: 'money' }, peso(order.subtotalCentavos))),
             order.discountCentavos > 0 && h('div', { class: 'row discount' }, h('span', null, order.promotion?.title ?? 'Discount'), h('span', { class: 'money' }, `−${peso(order.discountCentavos)}`)),
             h('div', { class: 'row grand' }, h('span', null, 'Total'), h('span', { class: 'money' }, peso(order.totalCentavos)))),
-          cancel)));
+          cancel,
+          order.status === 'completed' && h('button', { class: 'btn btn-light btn-block', type: 'button', onclick: () => reviewSheet(id) }, 'Rate this order'))));
   };
   refresh().catch((error) => fill(root, h('div', { class: 'alert alert-error', role: 'alert' }, error.message)));
   poll(root, () => (loaded ? refresh() : Promise.resolve()));

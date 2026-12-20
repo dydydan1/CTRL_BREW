@@ -3,6 +3,7 @@ import { get, post, put, api, ApiError } from '../api.js';
 import { empty, toast, skeletons, openSheet, alertBox, field, submitWith } from '../ui.js';
 import { formSheet, select, check } from './owner.js';
 import { customersTab, refundsTab, auditTab } from './owner-admin.js';
+import { announcementsTab, faqsTab, reviewsTab } from './owner-content.js';
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 const err = (error) => h('p', { class: 'alert alert-error', role: 'alert' }, error.message);
@@ -16,10 +17,10 @@ export function businessView() {
   const body = h('div', { class: 'section' });
   root.append(tabs, body);
   const draw = () => {
-    fill(tabs, [['hours', 'Hours'], ['special', 'Special days'], ['staff', 'Staff'], ['location', 'Location'], ['customers', 'Customers'], ['refunds', 'Refunds'], ['audit', 'Audit log']].map(([key, text]) =>
+    fill(tabs, [['hours', 'Hours'], ['special', 'Special days'], ['staff', 'Staff'], ['location', 'Location'], ['news', 'Announcements'], ['faqs', 'FAQs'], ['reviews', 'Reviews'], ['customers', 'Customers'], ['refunds', 'Refunds'], ['audit', 'Audit log']].map(([key, text]) =>
       h('button', { class: 'chip', type: 'button', 'aria-pressed': String(tab === key), onclick() { tab = key; draw(); } }, text)));
     fill(body, skeletons(3));
-    ({ hours: hoursTab, special: specialTab, staff: staffTab, location: locationTab, customers: customersTab, refunds: refundsTab, audit: auditTab })[tab](body, draw).catch((error) => fill(body, err(error)));
+    ({ hours: hoursTab, special: specialTab, staff: staffTab, location: locationTab, news: announcementsTab, faqs: faqsTab, reviews: reviewsTab, customers: customersTab, refunds: refundsTab, audit: auditTab })[tab](body, draw).catch((error) => fill(body, err(error)));
   };
   draw();
   return root;

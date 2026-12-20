@@ -8,6 +8,7 @@ import { ownerHomeView, menuAdminView } from './views/owner.js';
 import { businessView } from './views/owner-shop.js';
 import { reportsView } from './views/owner-admin.js';
 import { rewardsView, codeView } from './views/rewards.js';
+import { helpView } from './views/help.js';
 import { notificationsView } from './views/notifications.js';
 import { checkoutView } from './views/checkout.js';
 import { queueView, availabilityView, scanView } from './views/staff.js';
@@ -23,6 +24,7 @@ defineRoutes([
   { path: '/rewards', view: rewardsView, nav: 'rewards', access: ['customer'] },
   { path: '/rewards/code/:id', view: codeView, nav: 'rewards', access: ['customer'] },
   { path: '/notifications', view: notificationsView, nav: 'notifications', access: ['customer'] },
+  { path: '/help', view: helpView, nav: 'account' },
   { path: '/account', view: accountView, nav: 'account' },
   { path: '/staff', view: queueView, nav: 'queue', access: ['staff', 'owner'] },
   { path: '/staff/availability', view: availabilityView, nav: 'availability', access: ['staff', 'owner'] },

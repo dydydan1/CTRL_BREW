@@ -11,15 +11,16 @@ The web app is the plain HTML, CSS and JavaScript in `frontend/`. The API serves
 ## Roles and what each sees
 | Role | Signs in to | Screens |
 | --- | --- | --- |
-| Customer | Menu | Menu, Cart, Checkout, Orders (tracking, payment), Rewards (QR code), Notifications, Account (profile, password, notification switches) |
+| Customer | Menu | Menu, Cart, Checkout, Orders (tracking, payment), Rewards (QR code), Notifications, Account (profile, password, notification switches), News and help (announcements, FAQs, reviews), rating a completed order |
 | Staff | Queue | Queue (confirm, prepare, ready, complete, reject, cash received), Sold out switches, Reward scan, Account |
-| Owner | Home | Everything staff do, plus Home (sales numbers), Menu and offers (products, categories, options, promotions, rewards), Business (hours, special days, staff, location, customers, refunds, audit log), Sales and reports |
+| Owner | Home | Everything staff do, plus Home (sales numbers), Menu and offers (products, categories, options, promotions, rewards), Business (hours, special days, staff, location, announcements, FAQs, review approval, customers, refunds, audit log), Sales and reports |
 
 Accounts: customers register themselves (email code needed). The owner is created with `npm run create-owner`. The owner adds staff under Business, Staff.
 
 ## Things to know
 - Customers can only order while the shop is open: set the hours under Business, Hours.
 - Promotions with "nearby" visibility need the shop location (Business, Location).
+- Customers can rate a completed order; the owner approves reviews under Business, Reviews before others see them.
 - Product and promotion images are https links only; there are no uploads yet.
 - Online payments (GCash, Maya) need the Xendit key and `PAYMENT_SUCCESS_URL`/`PAYMENT_FAILURE_URL` set to `http://localhost:3000/#/orders`.
 - Forgot the owner password: use Forgot password on the sign-in page with the owner's email. Find it with `SELECT u.email FROM users u JOIN roles r ON r.id = u.role_id WHERE r.code = 'owner';`.

@@ -9,7 +9,8 @@ export function accountView({ user }) {
       h('div', { class: 'page-head' }, h('p', { class: 'eyebrow' }, 'Account'), h('h1', null, 'Sign in')),
       empty('Sign in to order', 'Save your orders and collect loyalty points.', h('div', { class: 'stack' },
         h('a', { class: 'btn btn-primary', href: '#/login?next=%23%2Fmenu' }, 'Sign in'),
-        h('a', { class: 'btn btn-light', href: '#/register' }, 'Create an account'))));
+        h('a', { class: 'btn btn-light', href: '#/register' }, 'Create an account'),
+        h('a', { class: 'btn btn-ghost', href: '#/help' }, 'News and help'))));
   }
   const root = h('div', null, h('div', { class: 'page-head' }, h('p', { class: 'eyebrow' }, 'Account'), h('h1', null, user.fullName ?? 'Account')));
   const details = h('div', { class: 'card' });
@@ -17,6 +18,7 @@ export function accountView({ user }) {
     h('div', { class: 'stack' },
       h('button', { class: 'btn btn-light btn-block', type: 'button', onclick: () => editProfile(details, load) }, 'Edit name and language'),
       h('button', { class: 'btn btn-light btn-block', type: 'button', onclick: changePassword }, 'Change password'),
+      h('a', { class: 'btn btn-light btn-block', href: '#/help' }, 'News and help'),
       h('button', { class: 'btn btn-ghost btn-block', type: 'button', async onclick() { await logout(); go('#/menu'); } }, 'Sign out'))));
   if (user.role === 'customer') {
     const prefs = h('div', { class: 'card switch-list' });

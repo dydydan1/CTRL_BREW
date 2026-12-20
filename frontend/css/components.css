@@ -294,3 +294,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .rows > p { margin: 0; padding: var(--space-4); }
 .stack > *, .stack-lg > *, .section > * { min-width: 0; }
 .hours-times .input { width: 0; }
+.faq { padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
+.faq:last-child { border-bottom: 0; }
+.faq summary { font-weight: 700; cursor: pointer; min-height: 32px; display: flex; align-items: center; }
+.faq p { margin: var(--space-2) 0 0; }
