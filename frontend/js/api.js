@@ -30,15 +30,16 @@ function drop() {
   emit(null);
 }
 
-async function send(method, path, { body, auth, query } = {}) {
+async function send(method, path, { body, auth, query, raw } = {}) {
   const url = new URL(BASE + path, location.origin);
   for (const [k, v] of Object.entries(query ?? {})) if (v != null) url.searchParams.set(k, v);
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
+  if (raw) headers['Content-Type'] = raw.type;
   if (auth && accessToken) headers.Authorization = `Bearer ${accessToken}`;
   let res;
   try {
-    res = await fetch(url, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(url, { method, headers, body: raw ?? (body === undefined ? undefined : JSON.stringify(body)) });
   } catch {
     throw new ApiError(0, { error: { code: 'NETWORK', message: 'Cannot reach the server. Check your connection and try again.' } });
   }
@@ -70,6 +71,8 @@ export async function api(method, path, options = {}) {
 
 export const get = (path, options) => api('GET', path, options);
 export const post = (path, body, options) => api('POST', path, { ...options, body });
+// Saves a photo (File) on the server and returns its /uploads/... path.
+export const uploadPhoto = (file) => api('POST', '/owner/uploads', { raw: file }).then((d) => d.url);
 export const put = (path, body, options) => api('PUT', path, { ...options, body });
 
 export async function login(email, password) {

@@ -60,7 +60,7 @@ The push and announcement jobs lock rows so two copies do not send twice, but ru
 
 ## 7. Backups and restore
 
-See [backup.md](backup.md). Run the restore drill once on the production host before opening to customers, and keep a copy of the backups on another machine.
+Photos uploaded by the owner live in `UPLOADS_DIR` (default `uploads/`); copy that folder with the database backups, because a database restore does not bring the photos back. See [backup.md](backup.md). Run the restore drill once on the production host before opening to customers, and keep a copy of the backups on another machine.
 
 ## 8. Common problems
 
@@ -75,4 +75,4 @@ See [backup.md](backup.md). Run the restore drill once on the production host be
 
 ## 9. Known gaps to close before launch
 
-Real Xendit sandbox and Expo tests, card payments, SMS (change mobile), image storage, off-machine backup copy and failure alert, separate database users so audit rows cannot be edited, holidays and special closures.
+Real Xendit sandbox and Expo tests, card payments, SMS (change mobile), off-machine backup copy and failure alert, separate database users so audit rows cannot be edited, holidays and special closures.

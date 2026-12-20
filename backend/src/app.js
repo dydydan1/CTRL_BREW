@@ -8,6 +8,7 @@ import { rateLimit } from 'express-rate-limit';
 import { pinoHttp } from 'pino-http';
 import { env } from './config/env.js';
 import { logger } from './config/logger.js';
+import { uploadsDir } from './modules/uploads/uploads.routes.js';
 import { createApiRouter } from './routes.js';
 import { createMailerFromEnv } from './services/mailer.js';
 import { createXenditFromEnv } from './services/xendit.js';
@@ -56,6 +57,8 @@ export function createApp({ db, mailer = createMailerFromEnv(env, logger), xendi
   }));
   app.use(express.json({ limit: '100kb' }));
 
+  // Uploaded photos. Random names, so they are cached for a long time; nosniff stops a browser guessing another type.
+  app.use('/uploads', express.static(uploadsDir(), { maxAge: '30d', immutable: true, index: false, dotfiles: 'deny', setHeaders: (res) => res.setHeader('X-Content-Type-Options', 'nosniff') }));
   app.use('/api/v1', createApiRouter({ db, mailer, xendit }));
 
   // The web app (frontend/): plain files, hash routes, so no fallback route is needed.

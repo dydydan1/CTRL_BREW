@@ -36,7 +36,7 @@ Open http://localhost:3000 while `npm run dev` runs. The theme lives in `fronten
 
 | Document | Contents |
 | --- | --- |
-| [backend/docs/api.md](backend/docs/api.md) | Every endpoint (144) by area, with who may call it |
+| [backend/docs/api.md](backend/docs/api.md) | Every endpoint (145) by area, with who may call it |
 | [backend/docs/openapi.json](backend/docs/openapi.json) | Full OpenAPI description with request and response shapes |
 | [backend/docs/erd.md](backend/docs/erd.md) | Entity relationship diagram of all 40 tables |
 | [backend/docs/database.md](backend/docs/database.md) | What each of the 33 migrations adds, conventions, rollback steps |

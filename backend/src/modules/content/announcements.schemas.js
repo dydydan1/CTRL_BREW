@@ -1,11 +1,10 @@
+import { imageUrl } from '../../utils/imageUrl.js';
 import { z } from 'zod';
 import { idParams } from '../catalog/categories.schemas.js';
 
 export { idParams };
 
 const KINDS = ['shop_update', 'event', 'new_product', 'important_notice'];
-// shortcut: images are https links for now; uploads wait for the image storage decision.
-const imageUrl = z.url({ protocol: /^https$/, error: 'Enter an https image link.' }).max(2048);
 const when = z.iso.datetime({ offset: true });
 
 const fields = {

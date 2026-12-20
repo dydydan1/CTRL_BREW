@@ -3,6 +3,7 @@ import { defineConfig } from 'vitest/config';
 // Tests run against the MySQL test database from docker-compose.yml.
 const testEnv = {
   NODE_ENV: 'test',
+  UPLOADS_DIR: '/tmp/ctrl-brew-test-uploads',
   LOG_LEVEL: 'silent',
   DB_HOST: process.env.TEST_DB_HOST ?? '127.0.0.1',
   DB_PORT: process.env.TEST_DB_PORT ?? '3306',

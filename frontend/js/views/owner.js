@@ -1,5 +1,5 @@
 import { h, fill } from '../dom.js';
-import { get, post, put, api, getUser, ApiError } from '../api.js';
+import { get, post, put, api, getUser, uploadPhoto, ApiError } from '../api.js';
 import { peso } from '../format.js';
 import { empty, toast, skeletons, openSheet, alertBox, field, submitWith } from '../ui.js';
 import { promosTab, rewardsTab } from './owner-promos.js';
@@ -21,6 +21,30 @@ const area = (id, label, value) => {
   return { input, el: h('div', { class: 'field' }, h('label', { for: id }, label), input) };
 };
 // A sheet with a form: `rows` are {el}; `fields` map server field names to field objects; `save` does the work.
+// An image field: paste an https link or pick a photo to upload. Same shape as field(), plus a preview.
+export function photoField({ id, value }) {
+  const f = field({ id, label: 'Photo (optional)', value, required: false, inputmode: 'url' });
+  const pick = h('input', { type: 'file', accept: 'image/jpeg,image/png,image/webp', hidden: true, id: `${id}-file` });
+  const preview = h('img', { class: 'photo-preview', alt: 'Photo preview', hidden: true });
+  const status = h('p', { class: 'hint' }, 'Paste an https link, or upload a JPEG, PNG or WebP photo up to 2 MB.');
+  const show = () => { const v = f.input.value.trim(); preview.hidden = !v; if (v) preview.src = v; };
+  const button = h('button', { type: 'button', class: 'btn btn-secondary' }, 'Upload a photo');
+  button.addEventListener('click', () => pick.click());
+  pick.addEventListener('change', async () => {
+    const file = pick.files[0];
+    pick.value = '';
+    if (!file) return;
+    if (file.size > 2 * 1024 * 1024) { status.textContent = 'That photo is over 2 MB. Choose a smaller one.'; return; }
+    button.disabled = true; status.textContent = 'Uploading…';
+    try { f.input.value = await uploadPhoto(file); status.textContent = 'Photo uploaded. Save to keep it.'; show(); }
+    catch (error) { status.textContent = error.message; }
+    finally { button.disabled = false; }
+  });
+  f.input.addEventListener('input', show);
+  show();
+  return { ...f, el: h('div', { class: 'stack' }, f.el, h('div', { class: 'field' }, h('div', { class: 'row' }, button, pick), status), preview) };
+}
+
 export function formSheet({ title, subtitle, rows, fields = {}, submit = 'Save', extra, save }) {
   const alert = alertBox();
   const button = h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, submit);
@@ -124,7 +148,7 @@ async function productSheet(id, categories, groups, redraw) {
   const price = field({ id: 'pr-price', label: 'Price (₱)', value: p ? pesoText(p.basePriceCentavos) : '', inputmode: 'decimal' });
   const category = select('pr-cat', 'Category', categories.map((c) => [c.id, c.name]), p?.categoryId ?? categories[0].id);
   const desc = area('pr-desc', 'Description (optional)', p?.description);
-  const image = field({ id: 'pr-img', label: 'Image link (optional, https)', value: p?.imageUrl ?? '', required: false, inputmode: 'url' });
+  const image = photoField({ id: 'pr-img', value: p?.imageUrl ?? '' });
   const avail = check('pr-avail', 'Available to order', p?.isAvailable ?? true);
   const attached = new Set((p?.optionGroups ?? []).map((g) => g.id));
   const boxes = groups.map((g) => ({ g, ...check(`pr-g${g.id}`, `${g.name} (${g.choices.length})`, attached.has(g.id)) }));

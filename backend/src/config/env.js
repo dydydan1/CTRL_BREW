@@ -29,6 +29,9 @@ const envSchema = z.object({
   // MySQL 8's default password plugin needs either TLS or this flag. Only for a local Docker database.
   DB_ALLOW_PUBLIC_KEY_RETRIEVAL: booleanFlag.default(false),
 
+  // Where uploaded photos are saved (back this folder up with the database).
+  UPLOADS_DIR: z.string().default('uploads'),
+
   // Comma-separated list of allowed browser origins, e.g. the owner dashboard URL.
   CORS_ORIGINS: z.string().default('')
     .transform((value) => value.split(',').map((origin) => origin.trim()).filter(Boolean)),

@@ -240,6 +240,7 @@ FAQs and announcements. Customers read the published ones; the owner manages the
 | Method | Path | Access | What it does |
 | --- | --- | --- | --- |
 | GET | `/faqs` | Login | Published FAQs |
+| POST | `/owner/uploads` | Login | Upload a photo (owner); returns `/uploads/<id>.<ext>` |
 | GET | `/owner/faqs` | Login | All FAQs (owner) |
 | POST | `/owner/faqs` | Login | Create an FAQ (owner) |
 | PATCH | `/owner/faqs/{id}` | Login | Edit an FAQ (owner) |

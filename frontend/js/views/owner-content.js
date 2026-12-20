@@ -2,7 +2,7 @@ import { h, fill } from '../dom.js';
 import { get, post, api, ApiError } from '../api.js';
 import { when, manilaInput, fromManilaInput } from '../format.js';
 import { empty, toast, skeletons, field } from '../ui.js';
-import { formSheet, select, check } from './owner.js';
+import { formSheet, select, check, photoField } from './owner.js';
 import { stars } from './help.js';
 
 const bad = (path, message) => { throw new ApiError(422, { error: { code: 'VALIDATION_ERROR', message, details: [{ path, message }] } }); };
@@ -26,7 +26,7 @@ function announcementSheet(a, redraw) {
   const title = field({ id: 'an-title', label: 'Title', value: a?.title ?? '', maxlength: 100 });
   const text = area('an-body', 'Message', a?.body);
   const kind = select('an-kind', 'Type', KIND, a?.kind ?? 'shop_update');
-  const image = field({ id: 'an-img', label: 'Image link (optional, https)', value: a?.imageUrl ?? '', required: false, inputmode: 'url' });
+  const image = photoField({ id: 'an-img', value: a?.imageUrl ?? '' });
   const push = check('an-push', 'Also send a notification to customers', a?.sendPush ?? false);
   const when_ = h('input', { type: 'datetime-local', id: 'an-when', class: 'input', value: manilaInput(new Date(Date.now() + 3_600_000)) });
   const mode = select('an-mode', 'When to show it', [['draft', 'Keep as a draft'], ['now', 'Publish now'], ['later', 'Schedule it']], 'draft');

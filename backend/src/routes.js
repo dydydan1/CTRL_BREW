@@ -18,6 +18,7 @@ import { createAuditRoutes } from './modules/audit/audit.routes.js';
 import { createNotificationsRoutes } from './modules/notifications/notifications.routes.js';
 import { createGeofenceRoutes } from './modules/geofence/geofence.routes.js';
 import { createPromotionsAdminRoutes, createPromotionsMenuRoutes } from './modules/promotions/promotions.routes.js';
+import { createUploadsRoutes } from './modules/uploads/uploads.routes.js';
 
 // Every versioned endpoint is mounted here, under /api/v1.
 export function createApiRouter(dependencies) {
@@ -28,6 +29,7 @@ export function createApiRouter(dependencies) {
   router.use('/menu', createMenuRoutes(dependencies));
   router.use('/orders', createOrdersRoutes(dependencies));
   router.use('/rewards', createRewardsMenuRoutes(dependencies));
+  router.use('/owner/uploads', createUploadsRoutes(dependencies));
   router.use('/owner/rewards', createRewardsAdminRoutes(dependencies));
   router.use('/promotions', createPromotionsMenuRoutes(dependencies));
   router.use('/owner/promotions', createPromotionsAdminRoutes(dependencies));

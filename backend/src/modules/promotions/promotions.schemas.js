@@ -1,10 +1,9 @@
+import { imageUrl } from '../../utils/imageUrl.js';
 import { z } from 'zod';
 import { idParams } from '../catalog/categories.schemas.js';
 
 const title = z.string().trim().min(1, 'Enter a title.').max(100);
 const optionalText = (max) => z.string().trim().max(max).transform((value) => value || null).nullable();
-// shortcut: images are https links for now; uploads wait for the image storage decision.
-const imageUrl = z.url({ protocol: /^https$/, error: 'Enter an https image link.' }).max(2048);
 const when = z.iso.datetime({ offset: true });
 const code = z.string().trim().min(3).max(30).regex(/^[A-Za-z0-9_-]+$/, 'Use letters, numbers, - or _.');
 

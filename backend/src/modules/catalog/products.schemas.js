@@ -1,11 +1,10 @@
+import { imageUrl } from '../../utils/imageUrl.js';
 import { z } from 'zod';
 import { idParams } from './categories.schemas.js';
 
 const name = z.string().trim().min(1, 'Enter a product name.').max(100, 'Product names are at most 100 characters.');
 // Empty text clears the field.
 const optionalText = (max) => z.string().trim().max(max).transform((value) => value || null).nullable();
-// shortcut: images are links for now (https only); uploads wait for the image storage decision.
-const imageUrl = z.url({ protocol: /^https$/, error: 'Enter an https image link.' }).max(2048);
 const price = z.number().int('Enter the price in whole centavos, e.g. 12050 for PHP 120.50.').min(0).max(1_000_000);
 const categoryId = z.number().int().positive();
 
