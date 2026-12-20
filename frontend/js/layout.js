@@ -78,7 +78,7 @@ export async function loadShop() {
 function buildShell() {
   const user = getUser();
   const home = roleHome(user?.role);
-  const brand = () => h('a', { class: 'wordmark', href: home }, 'Top G', h('small', null, 'Fog and Brew'));
+  const brand = () => h('a', { class: 'wordmark', href: home, 'aria-label': 'CTRL BREW, Top G Fog and Brew' }, h('span', { class: 'wm-main' }, 'CTRL ', h('em', null, 'BREW')), h('small', null, 'Top G Fog and Brew'));
   const tabs = h('nav', { class: 'tabbar', 'aria-label': 'Main' });
   const side = h('nav', { 'aria-label': 'Main' });
   const pillTop = h('div');
