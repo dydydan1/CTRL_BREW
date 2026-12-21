@@ -24,7 +24,7 @@ export function accountView({ user }) {
   root.append(grid);
   if (user.role === 'customer') {
     const prefs = h('div', { class: 'card switch-list' });
-    grid.append(h('section', { class: 'stack' }, h('h2', null, 'Notifications'), prefs, h('a', { class: 'btn btn-light', href: '#/notifications' }, 'See my notifications')));
+    grid.append(h('section', { class: 'stack' }, h('h2', null, 'Notifications'), prefs, h('a', { class: 'btn btn-light', href: '#/notifications' }, 'See my notifications'), nearbyCard()));
     loadPrefs(prefs);
   }
   const load = () => get('/users/me').then(({ user: me }) => {
@@ -37,6 +37,30 @@ export function accountView({ user }) {
   }).catch((error) => fill(details, h('p', { class: 'alert alert-error', role: 'alert' }, error.message)));
   load();
   return root;
+}
+
+const NEARBY_REASON = {
+  OUTSIDE_GEOFENCE: 'You are not close enough to the shop yet.', SHOP_LOCATION_NOT_SET: 'The shop has not set its location yet.',
+  SHOP_CLOSED: 'The shop is closed right now.', NO_PROMOTION: 'There is no nearby offer running right now.',
+  ALREADY_NOTIFIED_TODAY: 'You already got a nearby offer today.',
+};
+
+// Lets a customer try the nearby offer from the browser. Tapping it is the consent to share the location once; the position is not saved.
+function nearbyCard() {
+  const button = h('button', { class: 'btn btn-light', type: 'button' }, 'Check nearby offers');
+  button.addEventListener('click', () => {
+    if (!navigator.geolocation) return toast('This browser cannot share its location.');
+    button.disabled = true;
+    navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+      try {
+        await api('PATCH', '/users/me/privacy', { body: { nearbyPromotionsOptIn: true, locationPermissionState: 'foreground' } });
+        const result = await post('/geofence/events', { event: 'enter', latitude: coords.latitude, longitude: coords.longitude });
+        toast(result.eligible ? `Offer sent: ${result.promotion.title}. Check your notifications.` : NEARBY_REASON[result.reason] ?? 'No offer right now.');
+      } catch (error) { toast(error.message); } finally { button.disabled = false; }
+    }, () => { toast('Could not get the location. Allow it in the browser and try again.'); button.disabled = false; }, { enableHighAccuracy: true, timeout: 10_000 });
+  });
+  return h('section', { class: 'card stack' }, h('h3', null, 'Nearby offers'),
+    h('p', { class: 'muted small' }, 'Standing near the shop? Share your location once to get today’s nearby offer. It is not saved.'), button);
 }
 
 const PREF_NAMES = { orders: 'Order updates', payments: 'Payments', loyalty: 'Points earned', rewards: 'Rewards', promotions: 'Promotions', geofence: 'Nearby shop alerts' };
