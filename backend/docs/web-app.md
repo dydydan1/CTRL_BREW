@@ -32,3 +32,5 @@ Accounts: customers register themselves (email code needed). The owner is create
 `frontend/css/tokens.css` holds the sage palette and the fonts. No other file may contain colours (a test checks this).
 
 Guest names, phone numbers, emails and status links are erased automatically after 90 days, when the server starts and then daily. Orders and totals are kept. Old database backups still hold them until the backups themselves are deleted.
+
+**Table QR codes:** sign in as owner, open Business, then QR codes. Add one per table and one for the counter, set the shop address inside the codes, then print or download them. On "localhost" the codes only work on this computer.
