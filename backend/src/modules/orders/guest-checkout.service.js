@@ -3,7 +3,8 @@ import { AppError } from '../../utils/AppError.js';
 import { hashPassword } from '../../utils/passwords.js';
 import { localDate } from '../settings/schedule.js';
 import { createSettingsService } from '../settings/settings.service.js';
-import { createOrdersService } from './orders.service.js';
+import { createOrdersService, findActivePoint } from './orders.service.js';
+import { view } from './orders.view.js';
 
 export const GUEST_ORDERS_PER_DAY = 5;
 
@@ -34,8 +35,7 @@ export function createGuestCheckoutService({ db }) {
 
   return {
     async place(body, now = new Date()) {
-      const point = await db('service_points').where({ token: body.servicePointToken, is_active: true }).first();
-      if (!point) throw new AppError(404, 'SERVICE_POINT_NOT_FOUND', 'This QR code is not active. Ask staff for help.');
+      await findActivePoint(db, body.servicePointToken);
 
       const { timezone } = await settings.read();
       const startOfDay = new Date(`${localDate(now, timezone)}T00:00:00+08:00`);
@@ -48,8 +48,19 @@ export function createGuestCheckoutService({ db }) {
       }
 
       const userId = await db.transaction((trx) => ensureGuest(trx, body.guestPhone, body.guestName));
-      const { servicePointToken, guestName, guestPhone, ...order } = body;
-      return orders.create({ id: userId, role: 'customer' }, { ...order, servicePointId: point.id }, now);
+      const { guestName, guestPhone, ...order } = body;
+      const result = await orders.create({ id: userId, role: 'customer' }, { ...order, guestToken: randomBytes(18).toString('base64url') }, now);
+      // Read back, so a repeated request returns the first order's token.
+      const { guest_token: guestToken } = await db('orders').where({ id: result.order.id }).first('guest_token');
+      return { order: { ...result.order, guestToken }, created: result.created };
+    },
+
+    // The status page: whoever holds the secret token sees this one order.
+    async get(token) {
+      const row = await db('orders').where({ guest_token: token }).first();
+      if (!row) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+      const point = row.service_point_id && await db('service_points').where({ id: row.service_point_id }).first('label');
+      return { ...(await view(db, [row]))[0], guestToken: token, tableLabel: point?.label ?? null };
     },
   };
 }

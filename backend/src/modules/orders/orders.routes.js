@@ -6,8 +6,7 @@ import { createOrdersService } from './orders.service.js';
 import { createQueueService } from './queue.service.js';
 import { createProposalsService } from './proposals.service.js';
 import { createGuestCheckoutService } from './guest-checkout.service.js';
-import { createGuestCheckoutService } from './guest-checkout.service.js';
-import { guestOrderSchema, changeStatusSchema, createOrderSchema, declineTimeSchema, orderIdSchema, proposeTimeSchema, queueListSchema, quoteSchema } from './orders.schemas.js';
+import { guestOrderSchema, guestTokenSchema, changeStatusSchema, createOrderSchema, declineTimeSchema, orderIdSchema, proposeTimeSchema, queueListSchema, quoteSchema } from './orders.schemas.js';
 
 export function createOrdersRoutes({ db }) {
   const quotes = createQuoteService({ db });
@@ -26,6 +25,10 @@ export function createOrdersRoutes({ db }) {
   router.post('/guest', validate(guestOrderSchema), async (req, res) => {
     const { order, created } = await guests.place(req.validated.body);
     res.status(created ? 201 : 200).json({ data: order });
+  });
+
+  router.get('/guest/:token', validate(guestTokenSchema), async (req, res) => {
+    res.json({ data: await guests.get(req.validated.params.token) });
   });
 
   // Checkout needs a login (spec). Staff and owner do not place orders here.
@@ -60,7 +63,6 @@ export function createOrdersRoutes({ db }) {
 export function createQueueRoutes({ db }) {
   const queue = createQueueService({ db });
   const proposals = createProposalsService({ db });
-  const guests = createGuestCheckoutService({ db });
   const router = Router();
   router.use(authenticate(db), requirePermission(db, 'orders.process'));
 

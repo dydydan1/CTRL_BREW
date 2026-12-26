@@ -22,7 +22,9 @@ const toListItem = (row) => ({
 // Owner tools for customer accounts. Every query is limited to the customer role, so staff and owner accounts are never exposed here.
 export function createCustomersService({ db }) {
   const customers = (conn = db) => conn('users as u').join('roles as r', 'r.id', 'u.role_id').leftJoin('customer_profiles as cp', 'cp.user_id', 'u.id')
-    .where('r.code', 'customer');
+    .where('r.code', 'customer')
+    // QR-code guests have no account to manage.
+    .whereNotExists((q) => q.from('guest_profiles as gp').whereRaw('gp.user_id = u.id'));
 
   async function mustFind(conn, id, { forUpdate = false } = {}) {
     const query = customers(conn).where('u.id', id).select('u.*', balanceColumn(conn), 'cp.nearby_promotions_opt_in', 'cp.location_permission_state');

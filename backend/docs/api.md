@@ -240,6 +240,9 @@ FAQs and announcements. Customers read the published ones; the owner manages the
 | Method | Path | Access | What it does |
 | --- | --- | --- | --- |
 | POST | `/orders/guest` | Public | Order from a QR code with a name and phone (no account); 5 per number per day |
+| GET | `/orders/guest/{token}` | Public | A guest's order status (the token is the key) |
+| POST | `/payments/guest/{token}/online` | Public | Guest starts a GCash or Maya payment |
+| POST | `/payments/guest/{token}/online/check` | Public | Guest checks a payment |
 | GET | `/service-points/{token}` | Public | What a scanned QR code opens (table or counter) |
 | GET | `/owner/service-points` | Login | All QR points (owner) |
 | POST | `/owner/service-points` | Login | Create a table or counter QR point (owner) |

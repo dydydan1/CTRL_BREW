@@ -14,7 +14,7 @@ describe('web app files', () => {
     expect(page.status).toBe(200);
     expect(page.headers['content-type']).toMatch(/html/);
     expect(page.text).toContain('/js/main.js');
-    for (const file of ['/css/tokens.css', '/js/main.js', '/js/views/menu.js', '/fonts/inter-latin-wght-normal.woff2']) {
+    for (const file of ['/css/tokens.css', '/js/main.js', '/js/react/ordering.js', '/js/views/product-sheet.js', '/fonts/inter-latin-wght-normal.woff2']) {
       expect((await request(app).get(file)).status).toBe(200);
     }
   });

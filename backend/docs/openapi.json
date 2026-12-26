@@ -3882,6 +3882,9 @@
                         "maximum": 180
                       }
                     }
+                  },
+                  "servicePointToken": {
+                    "type": "string"
                   }
                 }
               }
@@ -12879,7 +12882,7 @@
         ],
         "summary": "Order from a QR code as a guest",
         "operationId": "createGuestOrder",
-        "description": "Public. No account. Needs the table or counter token from the QR code, a name and a Philippine mobile number. One guest per number; at most 5 orders per number per day (429 after that). Same clientRequestId returns the first order.",
+        "description": "Public. No account. Needs the table or counter token from the QR code, a name and a Philippine mobile number. One guest per number; at most 5 orders per number per day (429 after that). Same clientRequestId returns the first order. The answer includes guestToken for the status page. Guest orders cannot be scheduled.",
         "requestBody": {
           "required": true,
           "content": {
@@ -12940,6 +12943,112 @@
           },
           "429": {
             "description": "GUEST_DAILY_LIMIT"
+          }
+        }
+      }
+    },
+    "/orders/guest/{token}": {
+      "get": {
+        "tags": [
+          "QR ordering"
+        ],
+        "summary": "A guest's order status",
+        "operationId": "getGuestOrder",
+        "description": "Public. The secret token from checkout is the only key. Returns the order with tableLabel.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND"
+          }
+        }
+      }
+    },
+    "/payments/guest/{token}/online": {
+      "post": {
+        "tags": [
+          "QR ordering"
+        ],
+        "summary": "Guest starts a GCash or Maya payment",
+        "operationId": "startGuestPayment",
+        "description": "Public. Same rules as a signed-in customer's payment.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "method"
+                ],
+                "properties": {
+                  "method": {
+                    "type": "string",
+                    "enum": [
+                      "gcash",
+                      "maya"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/payments/guest/{token}/online/check": {
+      "post": {
+        "tags": [
+          "QR ordering"
+        ],
+        "summary": "Guest checks a payment",
+        "operationId": "checkGuestPayment",
+        "description": "Public. Asks Xendit for the real status.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "404": {
+            "description": "ORDER_NOT_FOUND"
           }
         }
       }

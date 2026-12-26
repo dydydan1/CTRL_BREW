@@ -6,6 +6,13 @@ import { view } from './orders.view.js';
 
 const orderNumber = (date, n) => `${date.slice(2, 4)}${date.slice(5, 7)}${date.slice(8, 10)}-${String(n).padStart(3, '0')}`;
 
+// The table or counter a QR code belongs to, only while it is switched on.
+export async function findActivePoint(conn, token) {
+  const point = await conn('service_points').where({ token, is_active: true }).first();
+  if (!point) throw new AppError(404, 'SERVICE_POINT_NOT_FOUND', 'This QR code is not active. Ask staff for help.');
+  return point;
+}
+
 export function createOrdersService({ db }) {
   const findByRequest = (userId, key) => db('orders').where({ user_id: userId, client_request_id: key }).first();
 
@@ -15,6 +22,8 @@ export function createOrdersService({ db }) {
       const quote = await createQuoteService({ db: trx }).quote(body, now, user.id);
       const { timezone } = await createSettingsService({ db: trx }).read();
       const account = await trx('users').where({ id: user.id }).first('full_name');
+
+      const point = body.servicePointToken ? await findActivePoint(trx, body.servicePointToken) : null;
 
       const day = localDate(now, timezone);
       await trx.raw(
@@ -27,7 +36,8 @@ export function createOrdersService({ db }) {
       const [orderId] = await trx('orders').insert({
         order_number: orderNumber(day, n),
         user_id: user.id,
-        service_point_id: body.servicePointId ?? null,
+        service_point_id: point?.id ?? null,
+        guest_token: body.guestToken ?? null,
         customer_name: account.full_name,
         order_type: quote.orderType,
         scheduled_for: quote.scheduledFor ? new Date(quote.scheduledFor) : null,

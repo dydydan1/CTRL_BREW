@@ -1,6 +1,8 @@
 # Web app guide
 
-The web app is the plain HTML, CSS and JavaScript in `frontend/`. The API serves it at http://localhost:3000, so there is nothing to build.
+The web app in `frontend/` is served by the API at http://localhost:3000. The ordering screen (menu, order panel, checkout) is React; its source is in `frontend-react/` and its built file, `frontend/js/react/ordering.js`, is committed, so running the app needs no build. The other pages are plain JavaScript.
+
+To change the ordering screen: in `frontend-react/`, run `npm install` once, then `npm run dev` (rebuilds on save) or `npm run build`. Commit the built file with the source. The React code imports the shared modules (`/js/api.js`, `/js/cart.js` and so on) at run time, so both parts use one login and one cart.
 
 ## Run it
 1. Docker running, then in `backend/`: `npm install`, `npm run migrate:latest`.
@@ -11,7 +13,7 @@ The web app is the plain HTML, CSS and JavaScript in `frontend/`. The API serves
 ## Roles and what each sees
 | Role | Signs in to | Screens |
 | --- | --- | --- |
-| Customer | Menu | Menu, Cart, Checkout, Orders (tracking, payment), Rewards (QR code), Notifications, Account (profile, password, notification switches), News and help (announcements, FAQs, reviews), rating a completed order |
+| Customer | Menu | Menu with the order panel and checkout, Orders (tracking, payment), Rewards (QR code), Notifications, Account (profile, password, notification switches), News and help (announcements, FAQs, reviews), rating a completed order |
 | Staff | Queue | Queue (confirm, prepare, ready, complete, reject, cash received), Sold out switches, Reward scan, Account |
 | Owner | Home | Everything staff do, plus Home (sales numbers), Menu and offers (products, categories, options, promotions, rewards), Business (hours, special days, staff, location, announcements, FAQs, review approval, customers, refunds, audit log), Sales and reports |
 
@@ -27,4 +29,4 @@ Accounts: customers register themselves (email code needed). The owner is create
 - Browser camera scanning of reward QR codes needs a browser with BarcodeDetector (Chrome, Edge); other browsers can paste the code.
 
 ## Theme
-`frontend/css/tokens.css` holds the sage palette and the Inter font. No other file may contain colours (a test checks this).
+`frontend/css/tokens.css` holds the sage palette and the fonts. No other file may contain colours (a test checks this).

@@ -36,7 +36,8 @@ export const quoteSchema = {
 };
 
 export const createOrderSchema = {
-  body: quoteSchema.body.extend({ clientRequestId: z.uuid() }),
+  // servicePointToken is set when the customer scanned a table or counter QR code.
+  body: quoteSchema.body.extend({ clientRequestId: z.uuid(), servicePointToken: z.string().min(10).max(64).optional() }),
 };
 
 export const orderIdSchema = { params: idParams };
@@ -71,8 +72,12 @@ export const declineTimeSchema = {
 export const guestOrderSchema = {
   body: createOrderSchema.body.extend({
     servicePointToken: z.string().min(10).max(64),
+    // Guests order for now only: they have no account to answer a suggested new time.
+    scheduledFor: z.null().optional(),
     guestName: z.string().trim().min(1, 'Enter your name.').max(60),
     guestPhone: z.string().trim().regex(/^(\+63|0)9\d{9}$/, 'Enter a Philippine mobile number, for example 09171234567.')
       .transform((v) => v.replace(/^0/, '+63')),
   }),
 };
+
+export const guestTokenSchema = { params: z.strictObject({ token: z.string().min(20).max(32) }) };

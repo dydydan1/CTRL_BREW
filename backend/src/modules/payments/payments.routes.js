@@ -5,6 +5,7 @@ import { authenticate, requirePermission, requireRole } from '../../middleware/a
 import { validate } from '../../middleware/validate.js';
 import { AppError } from '../../utils/AppError.js';
 import { idParams } from '../catalog/categories.schemas.js';
+import { guestTokenSchema } from '../orders/orders.schemas.js';
 import { createCashService } from './cash.service.js';
 import { createOnlineService } from './online.service.js';
 import { createRefundsService } from './refunds.service.js';
@@ -49,6 +50,21 @@ export function createPaymentsRoutes({ db, xendit }) {
     else await online.handleWebhook(req.body);
     // Any 2xx tells Xendit not to resend.
     res.json({ data: { received: true } });
+  });
+
+  // A QR-code guest has no login: the secret token of their order is the proof that it is theirs.
+  const guestOrder = async (token) => {
+    const order = await db('orders').where({ guest_token: token }).first('id', 'user_id');
+    if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
+    return order;
+  };
+  router.post('/guest/:token/online', validate({ ...guestTokenSchema, body: startSchema.body }), async (req, res) => {
+    const order = await guestOrder(req.validated.params.token);
+    res.status(201).json({ data: await online.start({ id: order.user_id }, order.id, req.validated.body.method) });
+  });
+  router.post('/guest/:token/online/check', validate(guestTokenSchema), async (req, res) => {
+    const order = await guestOrder(req.validated.params.token);
+    res.json({ data: await online.check({ id: order.user_id }, order.id) });
   });
 
   router.use(authenticate(db));

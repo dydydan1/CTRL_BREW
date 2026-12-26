@@ -6,7 +6,15 @@ import { createApp } from '../src/app.js';
 import { awardIfEligible } from '../src/modules/loyalty/points.service.js';
 
 const db = createDatabase();
-const app = createApp({ db, mailer: { async send() {} } });
+// Stands in for Xendit: hands out a payment link and reports it as paid.
+const xendit = {
+  successUrl: 'http://localhost/ok', failureUrl: 'http://localhost/no', webhookToken: 'test',
+  client: {
+    async createPaymentRequest() { return { paymentRequestId: `pr-${randomUUID()}`, checkoutUrl: 'https://pay.example/x' }; },
+    async getPaymentRequest() { return { status: 'SUCCEEDED', latestPaymentId: 'py-1' }; },
+  },
+};
+const app = createApp({ db, mailer: { async send() {} }, xendit });
 
 let latte; let milk; let oat; let token;
 async function seed() {
@@ -114,5 +122,30 @@ describe('guest checkout from a QR code', () => {
     const earned = await db.transaction((trx) => awardIfEligible(trx, res.body.data.id));
     expect(earned).toBe(false);
     expect(await db('points_transactions').count({ n: '*' }).first().then((r) => r.n)).toBe(0);
+  });
+
+  it('shows the order to whoever holds its secret token, and nothing without it', async () => {
+    const { body } = await guestOrder();
+    const res = await request(app).get(`/api/v1/orders/guest/${body.data.guestToken}`);
+    expect(res.status).toBe(200);
+    expect(res.body.data).toMatchObject({ id: body.data.id, tableLabel: 'T1', status: 'pending' });
+    expect((await request(app).get(`/api/v1/orders/guest/${'x'.repeat(24)}`)).status).toBe(404);
+  });
+
+  it('does not let a guest schedule an order', async () => {
+    const res = await guestOrder({ scheduledFor: new Date(Date.now() + 3_600_000).toISOString() });
+    expect(res.status).toBe(400);
+  });
+
+  it('lets a guest pay online with the order token once the shop confirms', async () => {
+    const { body } = await guestOrder();
+    const base = `/api/v1/payments/guest/${body.data.guestToken}/online`;
+    expect((await request(app).post(base).send({ method: 'gcash' })).body.error.code).toBe('ORDER_NOT_PAYABLE');
+    await db('orders').where({ id: body.data.id }).update({ status: 'confirmed' });
+    const started = await request(app).post(base).send({ method: 'gcash' });
+    expect(started.status).toBe(201);
+    expect(started.body.data.checkoutUrl).toBe('https://pay.example/x');
+    expect((await request(app).post(`${base}/check`)).body.data.status).toBe('paid');
+    expect((await request(app).post(`/api/v1/payments/guest/${'x'.repeat(24)}/online`).send({ method: 'gcash' })).status).toBe(404);
   });
 });

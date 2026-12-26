@@ -13,6 +13,8 @@ const PUBLIC = new Set([
   'GET /faqs', 'GET /service-points/:token', 'GET /announcements', 'GET /announcements/:id', 'GET /reviews', 'GET /reviews/products/:productId',
   'POST /orders/quote', // optional login (guests may price a cart)
   'POST /orders/guest', // a QR-code guest with no account
+  // The secret order token in the address is the guest's proof.
+  'GET /orders/guest/:token', 'POST /payments/guest/:token/online', 'POST /payments/guest/:token/online/check',
   'POST /auth/register', 'POST /auth/verify-email', 'POST /auth/resend-verification', 'POST /auth/login', 'POST /auth/refresh',
   'POST /auth/logout', 'POST /auth/forgot-password', 'POST /auth/reset-password', 'POST /auth/cancel-deletion',
   'POST /payments/webhooks/xendit', // checked by its own secret token, tested in payments-online.test.js
