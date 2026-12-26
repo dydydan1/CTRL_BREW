@@ -13832,6 +13832,15 @@
           "customerName": {
             "type": "string"
           },
+          "tableLabel": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "isGuest": {
+            "type": "boolean"
+          },
           "scheduledFor": {
             "type": [
               "string",

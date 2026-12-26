@@ -6,7 +6,7 @@ To change the ordering screen: in `frontend-react/`, run `npm install` once, the
 
 ## Run it
 1. Docker running, then in `backend/`: `npm install`, `npm run migrate:latest`.
-2. First time only: `npm run create-owner` (only one owner is allowed) and, for a sample menu, `npm run seed:demo`.
+2. First time only: `npm run create-owner` (only one owner is allowed) and, for a sample menu with illustrations, `npm run seed:demo` (safe to run again; it only adds what is missing).
 3. `npm run dev`, then open http://localhost:3000.
 4. With `EMAIL_TRANSPORT=log` in `.env`, no email is sent. Verification and reset codes print in the terminal (`Your verification code is 123456`). Restart `npm run dev` after editing `.env`.
 

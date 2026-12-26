@@ -7,6 +7,8 @@ export async function view(conn, orders) {
     ? await conn('order_item_options').whereIn('order_item_id', items.map((i) => i.id)).orderBy('id')
     : [];
   const proposals = await conn('order_time_proposals').whereIn('order_id', ids).where({ status: 'open' });
+  const points = await conn('service_points').whereIn('id', orders.map((o) => o.service_point_id).filter(Boolean)).select('id', 'label');
+  const guests = await conn('guest_profiles').whereIn('user_id', orders.map((o) => o.user_id)).pluck('user_id');
   return orders.map((o) => ({
     id: o.id,
     orderNumber: o.order_number,
@@ -14,6 +16,9 @@ export async function view(conn, orders) {
     paymentStatus: o.payment_status,
     orderType: o.order_type,
     customerName: o.customer_name,
+    // Where staff bring the order, when it came from a QR code.
+    tableLabel: points.find((p) => p.id === o.service_point_id)?.label ?? null,
+    isGuest: guests.includes(o.user_id),
     scheduledFor: o.scheduled_for ? o.scheduled_for.toISOString() : null,
     requiresReview: o.scheduled_for !== null,
     // The alternative time waiting for the customer's answer, if any.

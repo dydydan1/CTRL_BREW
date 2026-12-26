@@ -118,7 +118,7 @@ Ordering. Phase 4. Quote first; checkout and the queue follow.
 
 ## Queue
 
-The shared staff queue. Needs the `orders.process` permission (staff and owner).
+The shared staff queue. Needs the `orders.process` permission (staff and owner). Each order has `tableLabel` (from the QR code, or null) and `isGuest`.
 
 | Method | Path | Access | What it does |
 | --- | --- | --- | --- |

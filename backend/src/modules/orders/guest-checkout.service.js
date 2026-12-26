@@ -59,8 +59,7 @@ export function createGuestCheckoutService({ db }) {
     async get(token) {
       const row = await db('orders').where({ guest_token: token }).first();
       if (!row) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
-      const point = row.service_point_id && await db('service_points').where({ id: row.service_point_id }).first('label');
-      return { ...(await view(db, [row]))[0], guestToken: token, tableLabel: point?.label ?? null };
+      return { ...(await view(db, [row]))[0], guestToken: token };
     },
   };
 }

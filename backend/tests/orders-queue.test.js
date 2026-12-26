@@ -76,6 +76,7 @@ describe('shared queue', () => {
 
     let list = await request(app).get('/api/v1/queue/orders').set(staff);
     expect(list.body.data.map((o) => o.id)).toEqual([a.id]); // rejected is no longer active
+    expect(list.body.data[0]).toMatchObject({ tableLabel: null, isGuest: false });
     list = await request(app).get('/api/v1/queue/orders?status=rejected').set(staff);
     expect(list.body.data.map((o) => o.id)).toEqual([b.id]);
     expect((await request(app).get('/api/v1/queue/orders?status=nope').set(staff)).status).toBe(400);

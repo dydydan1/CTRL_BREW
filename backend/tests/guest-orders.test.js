@@ -4,6 +4,7 @@ import request from 'supertest';
 import { createDatabase } from '../src/config/database.js';
 import { createApp } from '../src/app.js';
 import { awardIfEligible } from '../src/modules/loyalty/points.service.js';
+import { createQueueService } from '../src/modules/orders/queue.service.js';
 
 const db = createDatabase();
 // Stands in for Xendit: hands out a payment link and reports it as paid.
@@ -80,6 +81,12 @@ describe('guest checkout from a QR code', () => {
     expect(order.customer_name).toBe('Juan Dela Cruz');
     const guest = await db('guest_profiles').where({ user_id: order.user_id }).first();
     expect(guest.phone_number).toBe('+639171234567');
+  });
+
+  it('tells staff which table and that it is a guest', async () => {
+    await guestOrder();
+    const [order] = await createQueueService({ db }).list({});
+    expect(order).toMatchObject({ tableLabel: 'T1', isGuest: true });
   });
 
   it('reuses the same guest for the same phone number', async () => {
