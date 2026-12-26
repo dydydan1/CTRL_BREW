@@ -239,6 +239,11 @@ FAQs and announcements. Customers read the published ones; the owner manages the
 
 | Method | Path | Access | What it does |
 | --- | --- | --- | --- |
+| POST | `/orders/guest` | Public | Order from a QR code with a name and phone (no account); 5 per number per day |
+| GET | `/service-points/{token}` | Public | What a scanned QR code opens (table or counter) |
+| GET | `/owner/service-points` | Login | All QR points (owner) |
+| POST | `/owner/service-points` | Login | Create a table or counter QR point (owner) |
+| PATCH | `/owner/service-points/{id}` | Login | Rename or switch off a QR point (owner) |
 | GET | `/faqs` | Login | Published FAQs |
 | POST | `/owner/uploads` | Login | Upload a photo (owner); returns `/uploads/<id>.<ext>` |
 | GET | `/owner/faqs` | Login | All FAQs (owner) |

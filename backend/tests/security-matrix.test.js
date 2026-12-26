@@ -10,8 +10,9 @@ import { hashPassword } from '../src/utils/passwords.js';
 // A new route that forgets its login check therefore fails this test.
 const PUBLIC = new Set([
   'GET /health', 'GET /business', 'GET /menu/categories', 'GET /menu/products', 'GET /menu/products/:id', 'GET /rewards', 'GET /promotions',
-  'GET /faqs', 'GET /announcements', 'GET /announcements/:id', 'GET /reviews', 'GET /reviews/products/:productId',
+  'GET /faqs', 'GET /service-points/:token', 'GET /announcements', 'GET /announcements/:id', 'GET /reviews', 'GET /reviews/products/:productId',
   'POST /orders/quote', // optional login (guests may price a cart)
+  'POST /orders/guest', // a QR-code guest with no account
   'POST /auth/register', 'POST /auth/verify-email', 'POST /auth/resend-verification', 'POST /auth/login', 'POST /auth/refresh',
   'POST /auth/logout', 'POST /auth/forgot-password', 'POST /auth/reset-password', 'POST /auth/cancel-deletion',
   'POST /payments/webhooks/xendit', // checked by its own secret token, tested in payments-online.test.js

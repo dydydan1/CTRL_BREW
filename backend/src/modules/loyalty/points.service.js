@@ -10,6 +10,10 @@ const PAID = ['paid', 'partially_refunded'];
 export async function awardIfEligible(trx, orderId) {
   const order = await trx('orders').where({ id: orderId }).first();
   if (!order || order.status !== 'completed' || !PAID.includes(order.payment_status)) return false;
+  // Guests have no account to hold points.
+  if (await trx('guest_profiles').where({ user_id: order.user_id }).first('user_id')) return false;
+  // Guests have no account to hold points.
+  if (await trx('guest_profiles').where({ user_id: order.user_id }).first('user_id')) return false;
   const already = await trx('points_transactions').where({ order_id: orderId, type: 'earn' }).first('id');
   if (already) return false;
   await trx('points_transactions').insert({

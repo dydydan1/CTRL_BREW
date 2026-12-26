@@ -66,3 +66,13 @@ export const declineTimeSchema = {
   params: idParams,
   body: z.strictObject({ requestedFor: z.iso.datetime({ offset: true }).optional() }),
 };
+
+// A guest order from a QR code: the same order plus the table or counter token and a name and phone number.
+export const guestOrderSchema = {
+  body: createOrderSchema.body.extend({
+    servicePointToken: z.string().min(10).max(64),
+    guestName: z.string().trim().min(1, 'Enter your name.').max(60),
+    guestPhone: z.string().trim().regex(/^(\+63|0)9\d{9}$/, 'Enter a Philippine mobile number, for example 09171234567.')
+      .transform((v) => v.replace(/^0/, '+63')),
+  }),
+};

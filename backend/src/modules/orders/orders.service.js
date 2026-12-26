@@ -27,6 +27,7 @@ export function createOrdersService({ db }) {
       const [orderId] = await trx('orders').insert({
         order_number: orderNumber(day, n),
         user_id: user.id,
+        service_point_id: body.servicePointId ?? null,
         customer_name: account.full_name,
         order_type: quote.orderType,
         scheduled_for: quote.scheduledFor ? new Date(quote.scheduledFor) : null,

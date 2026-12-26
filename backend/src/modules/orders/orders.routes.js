@@ -5,18 +5,27 @@ import { createQuoteService } from './quote.service.js';
 import { createOrdersService } from './orders.service.js';
 import { createQueueService } from './queue.service.js';
 import { createProposalsService } from './proposals.service.js';
-import { changeStatusSchema, createOrderSchema, declineTimeSchema, orderIdSchema, proposeTimeSchema, queueListSchema, quoteSchema } from './orders.schemas.js';
+import { createGuestCheckoutService } from './guest-checkout.service.js';
+import { createGuestCheckoutService } from './guest-checkout.service.js';
+import { guestOrderSchema, changeStatusSchema, createOrderSchema, declineTimeSchema, orderIdSchema, proposeTimeSchema, queueListSchema, quoteSchema } from './orders.schemas.js';
 
 export function createOrdersRoutes({ db }) {
   const quotes = createQuoteService({ db });
   const orders = createOrdersService({ db });
   const proposals = createProposalsService({ db });
+  const guests = createGuestCheckoutService({ db });
   const router = Router();
 
   // Public: the cart total can be shown before login. Logging in adds the promotions the customer may use. Nothing is saved.
   router.post('/quote', optionalAuthenticate(db), validate(quoteSchema), async (req, res) => {
     const userId = req.user?.role === 'customer' ? req.user.id : null;
     res.json({ data: await quotes.quote(req.validated.body, new Date(), userId) });
+  });
+
+  // Public: a guest orders from a table or counter QR code with a name and phone number. No account.
+  router.post('/guest', validate(guestOrderSchema), async (req, res) => {
+    const { order, created } = await guests.place(req.validated.body);
+    res.status(created ? 201 : 200).json({ data: order });
   });
 
   // Checkout needs a login (spec). Staff and owner do not place orders here.
@@ -51,6 +60,7 @@ export function createOrdersRoutes({ db }) {
 export function createQueueRoutes({ db }) {
   const queue = createQueueService({ db });
   const proposals = createProposalsService({ db });
+  const guests = createGuestCheckoutService({ db });
   const router = Router();
   router.use(authenticate(db), requirePermission(db, 'orders.process'));
 

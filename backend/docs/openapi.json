@@ -12604,6 +12604,345 @@
           }
         }
       }
+    },
+    "/owner/service-points": {
+      "get": {
+        "tags": [
+          "QR ordering"
+        ],
+        "summary": "All QR points (owner)",
+        "operationId": "listServicePoints",
+        "description": "Owner only (settings.manage).",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "integer"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "enum": [
+                              "table",
+                              "counter"
+                            ]
+                          },
+                          "label": {
+                            "type": "string"
+                          },
+                          "isActive": {
+                            "type": "boolean"
+                          },
+                          "token": {
+                            "type": "string"
+                          },
+                          "createdAt": {
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "QR ordering"
+        ],
+        "summary": "Create a table or counter QR point (owner)",
+        "operationId": "createServicePoint",
+        "description": "Owner only. Returns the new point with its random token.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "kind",
+                  "label"
+                ],
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "table",
+                      "counter"
+                    ]
+                  },
+                  "label": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "table",
+                            "counter"
+                          ]
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "token": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/owner/service-points/{id}": {
+      "patch": {
+        "tags": [
+          "QR ordering"
+        ],
+        "summary": "Rename or switch off a QR point (owner)",
+        "operationId": "updateServicePoint",
+        "description": "Owner only. Switching off stops the QR code from opening the menu.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "label": {
+                    "type": "string",
+                    "maxLength": 40
+                  },
+                  "isActive": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "integer"
+                        },
+                        "kind": {
+                          "type": "string",
+                          "enum": [
+                            "table",
+                            "counter"
+                          ]
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "isActive": {
+                          "type": "boolean"
+                        },
+                        "token": {
+                          "type": "string"
+                        },
+                        "createdAt": {
+                          "type": "string"
+                        },
+                        "updatedAt": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/service-points/{token}": {
+      "get": {
+        "tags": [
+          "QR ordering"
+        ],
+        "summary": "What a QR code opens",
+        "operationId": "getServicePoint",
+        "description": "Public. Returns the table or counter a scanned QR code belongs to. Inactive or unknown codes answer 404.",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "kind": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SERVICE_POINT_NOT_FOUND"
+          }
+        }
+      }
+    },
+    "/orders/guest": {
+      "post": {
+        "tags": [
+          "QR ordering"
+        ],
+        "summary": "Order from a QR code as a guest",
+        "operationId": "createGuestOrder",
+        "description": "Public. No account. Needs the table or counter token from the QR code, a name and a Philippine mobile number. One guest per number; at most 5 orders per number per day (429 after that). Same clientRequestId returns the first order.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "orderType",
+                  "clientRequestId",
+                  "servicePointToken",
+                  "guestName",
+                  "guestPhone",
+                  "items"
+                ],
+                "properties": {
+                  "orderType": {
+                    "type": "string",
+                    "enum": [
+                      "dine_in",
+                      "takeout"
+                    ]
+                  },
+                  "clientRequestId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "servicePointToken": {
+                    "type": "string"
+                  },
+                  "guestName": {
+                    "type": "string",
+                    "maxLength": 60
+                  },
+                  "guestPhone": {
+                    "type": "string",
+                    "example": "09171234567"
+                  },
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Created"
+          },
+          "200": {
+            "description": "Same order again"
+          },
+          "404": {
+            "description": "SERVICE_POINT_NOT_FOUND"
+          },
+          "429": {
+            "description": "GUEST_DAILY_LIMIT"
+          }
+        }
+      }
     }
   },
   "components": {
