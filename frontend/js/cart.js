@@ -50,3 +50,4 @@ export const getTable = () => { try { return JSON.parse(sessionStorage.getItem('
 export const setTable = (table) => (table ? sessionStorage.setItem('cb.table', JSON.stringify(table)) : sessionStorage.removeItem('cb.table'));
 export const lastGuestOrder = () => localStorage.getItem('cb.guestOrder');
 export const setLastGuestOrder = (token) => localStorage.setItem('cb.guestOrder', token);
+export const forgetLastGuestOrder = (token) => { if (lastGuestOrder() === token) localStorage.removeItem('cb.guestOrder'); };

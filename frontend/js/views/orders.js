@@ -3,7 +3,10 @@ import { h, fill } from '../dom.js';
 import { get, post, ApiError, getUser } from '../api.js';
 import { peso, when, STATUS, paymentText, manilaInput, fromManilaInput } from '../format.js';
 import { empty, toast, skeletons, alertBox } from '../ui.js';
+import { forgetLastGuestOrder } from '../cart.js';
 
+// A guest's order in one of these states will not change again, so tracking closes.
+const CLOSED = { completed: 'Your order is complete. Thank you!', cancelled: 'This order was cancelled.', rejected: 'The shop could not take this order.' };
 const LIVE = ['pending', 'confirmed', 'preparing', 'ready_for_pickup'];
 const PAYABLE = ['confirmed', 'preparing', 'ready_for_pickup'];
 const STEPS = ['pending', 'confirmed', 'preparing', 'ready_for_pickup', 'completed'];
@@ -210,6 +213,7 @@ export function trackView({ params }) {
   const { token } = params;
   const root = h('div', null, skeletons(1));
   let loaded = false;
+  let closed = false;
   let last = null;
   const refresh = async () => {
     if (startedPayments().includes(token)) await checkPayment(token).catch(() => {});
@@ -218,13 +222,18 @@ export function trackView({ params }) {
     if (json === last) return;
     last = json;
     loaded = true;
+    closed = Boolean(CLOSED[order.status]);
+    // Drops the menu's "Track your last order" link too.
+    if (closed) forgetLastGuestOrder(token);
     fill(root,
       h('div', { class: 'page-head' },
         h('p', { class: 'eyebrow' }, [`Order #${order.orderNumber}`, order.tableLabel].filter(Boolean).join(' · ')),
         h('h1', null, STATUS[order.status] ?? order.status),
-        h('p', { class: 'muted' }, 'Save or bookmark this page to check your order later.')),
+        !closed && h('p', { class: 'muted' }, 'Save or bookmark this page to check your order later.')),
       h('div', { class: 'checkout' },
-        h('div', { class: 'stack-lg' }, progress(order.status), paymentSection(order, refresh, token),
+        h('div', { class: 'stack-lg' },
+          closed ? h('div', { class: 'alert alert-info', role: 'status' }, h('strong', null, CLOSED[order.status]), ' Tracking for this order is now closed.') : progress(order.status),
+          paymentSection(order, refresh, token),
           // Guests earn no points, so say what an account gets them from the next order on.
           !getUser() && h('section', { class: 'card stack' },
             h('h2', null, 'Earn rewards next time'),
@@ -234,6 +243,6 @@ export function trackView({ params }) {
           h('a', { class: 'btn btn-light btn-block', href: '#/menu' }, 'Back to the menu'))));
   };
   refresh().catch((error) => fill(root, h('div', { class: 'alert alert-error', role: 'alert' }, error.message)));
-  poll(root, () => (loaded ? refresh() : Promise.resolve()));
+  poll(root, () => (loaded && !closed ? refresh() : Promise.resolve()));
   return root;
 }
