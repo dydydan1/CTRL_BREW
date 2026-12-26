@@ -39,7 +39,7 @@ export async function render() {
   const query = Object.fromEntries(new URLSearchParams(qs));
   try {
     const node = await route.view({ params, query, user });
-    if (mine === token) { clear(main); main.append(node); window.scrollTo(0, 0); main.focus({ preventScroll: true }); }
+    if (mine === token) { clear(main); main.append(node); window.scrollTo(0, 0); if (document.activeElement?.id !== 'menu-search') main.focus({ preventScroll: true }); }
   } catch (error) {
     if (mine === token) main.append(h('div', { class: 'alert alert-error', role: 'alert' }, error.message || 'Something went wrong.'));
   }

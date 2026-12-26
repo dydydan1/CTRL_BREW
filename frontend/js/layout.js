@@ -3,7 +3,8 @@ import { getUser, get, logout } from './api.js';
 import { go } from './router.js';
 import { openSheet } from './ui.js';
 import { cartCount, onCartChange } from './cart.js';
-import { roleHome } from './format.js';
+import { roleHome, when } from './format.js';
+import { getSearch, onSearch, setSearch } from './search.js';
 
 let current = null; // { name, root, main, ... }
 let activeNav = null;
@@ -27,7 +28,27 @@ function navItems(user) {
   ];
 }
 
-const link = (item) => h('a', { class: 'nav-link', href: item.href, 'aria-current': item.key === activeNav ? 'page' : null },
+// Shown only in the desktop sidebar; phones keep five tabs and reach these from other pages.
+function sideExtras(user) {
+  if (user?.role === 'owner') return [{ key: 'customers', label: 'Customers', href: '#/owner/business?tab=customers', icon: 'users' }, { key: 'reports', label: 'Reports', href: '#/owner/reports', icon: 'chart' }];
+  if (user?.role === 'customer') return [{ key: 'notifications', label: 'Notifications', href: '#/notifications', icon: 'bell', badge: unread }];
+  return [];
+}
+
+const ROLES = { owner: 'Owner', staff: 'Staff', customer: 'Customer' };
+function profile() {
+  const user = getUser();
+  if (!user) return null;
+  const name = user.fullName ?? 'Account';
+  return h('a', { class: 'profile', href: '#/account' },
+    h('span', { class: 'avatar', 'aria-hidden': 'true' }, name.split(/\s+/).slice(0, 2).map((w) => w[0]).join('').toUpperCase()),
+    h('span', { class: 'stack-xs' }, h('strong', null, name), h('small', null, ROLES[user.role])));
+}
+
+// Customers is a section of the Business page with its own place in the sidebar.
+const currentKey = () => (activeNav === 'business' && location.hash.endsWith('tab=customers') && matchMedia('(min-width: 900px)').matches ? 'customers' : activeNav);
+
+const link = (item) => h('a', { class: 'nav-link', href: item.href, 'aria-current': item.key === currentKey() ? 'page' : null },
   icon(item.icon), item.label, item.badge ? h('span', { class: 'badge-count', 'aria-label': `${item.badge} items` }, item.badge) : null);
 
 const pill = () => shop == null ? null
@@ -54,10 +75,13 @@ export function refreshNav() {
   if (current?.name !== 'shell') return;
   const items = navItems(getUser());
   clear(current.tabs).append(...items.map(link));
-  clear(current.side).append(...items.map(link), ...(getUser()?.role === 'customer' ? [link({ key: 'notifications', label: 'Notifications', href: '#/notifications', icon: 'bell', badge: unread })] : []));
+  clear(current.side).append(...items.map(link), ...sideExtras(getUser()).map(link));
   clear(current.bell).append(bell() ?? '');
   clear(current.pillTop).append(pill() ?? '');
-  clear(current.pillSide).append(pill() ?? '', signOutButton() ?? '');
+  clear(current.sideFoot).append(profile() ?? '', signOutButton() ?? '');
+  clear(current.pillBar).append(pill() ?? '');
+  clear(current.bellBar).append(bell() ?? '');
+  current.topbar.dataset.page = activeNav ?? '';
   clear(current.outTop).append(signOutButton() ?? '');
 }
 
@@ -75,6 +99,14 @@ export async function loadShop() {
   return shop;
 }
 
+const searchInput = h('input', { type: 'search', id: 'menu-search', placeholder: 'Search the menu', 'aria-label': 'Search the menu', autocomplete: 'off', value: getSearch() });
+searchInput.addEventListener('input', () => {
+  setSearch(searchInput.value);
+  if (activeNav !== 'menu') go('#/menu');
+});
+onSearch((term) => { if (searchInput.value !== term) searchInput.value = term; });
+const searchBox = () => h('label', { class: 'search' }, icon('search'), searchInput);
+
 function buildShell() {
   const user = getUser();
   const home = roleHome(user?.role);
@@ -84,14 +116,20 @@ function buildShell() {
   const pillTop = h('div');
   const bellHost = h('div', { class: 'appbar-end' });
   const outTop = h('div');
-  const pillSide = h('div', { class: 'side-foot' });
+  const sideFoot = h('div', { class: 'side-foot' });
+  const pillBar = h('div');
+  const bellBar = h('div');
+  const canSearch = !user || user.role === 'customer';
+  const topbar = h('header', { class: 'topbar' },
+    canSearch ? searchBox() : h('strong', { class: 'topbar-title' }, `${ROLES[user.role]} dashboard`),
+    h('div', { class: 'topbar-end' }, pillBar, h('span', { class: 'clock' }, icon('clock'), h('time', null, when(new Date()))), bellBar));
   const main = h('main', { class: 'main', id: 'main', tabindex: '-1' });
   const root = h('div', { class: 'shell' },
     h('a', { class: 'sr-only', href: '#main' }, 'Skip to content'),
     h('header', { class: 'appbar' }, brand(), h('div', { class: 'appbar-right' }, pillTop, bellHost, outTop)),
-    h('aside', { class: 'sidebar' }, brand(), side, pillSide),
-    main, tabs);
-  return { name: 'shell', root, main, tabs, side, pillTop, pillSide, outTop, bell: bellHost };
+    h('aside', { class: 'sidebar' }, brand(), side, sideFoot),
+    topbar, main, tabs);
+  return { name: 'shell', root, main, tabs, side, pillTop, pillBar, bellBar, sideFoot, topbar, outTop, bell: bellHost };
 }
 
 function buildAuth() {
@@ -114,3 +152,4 @@ export function mount(name, route) {
 
 onCartChange(refreshNav);
 setInterval(() => { loadShop(); loadUnread(); }, 60_000);
+setInterval(() => { const time = document.querySelector('.clock time'); if (time) time.textContent = when(new Date()); }, 10_000);

@@ -4,6 +4,7 @@ import { peso } from '../format.js';
 import { openSheet, skeletons, empty, toast, thumb } from '../ui.js';
 import { addToCart } from '../cart.js';
 import { getShop } from '../layout.js';
+import { tableBanner } from './guest.js';
 
 function productCard(product, onOpen) {
   const media = thumb(product.imageUrl, 'product-media');
@@ -124,7 +125,7 @@ export function menuView() {
       if (!shown.length) fill(grid, empty('Nothing here yet', 'Check back soon.'));
     };
     draw();
-    fill(body, banner ?? '', chips, h('div', { class: 'section' }, grid));
+    fill(body, tableBanner(), banner ?? '', chips, h('div', { class: 'section' }, grid));
   }).catch((error) => fill(body, h('div', { class: 'alert alert-error', role: 'alert' }, error.message)));
 
   return root;

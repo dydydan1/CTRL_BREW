@@ -2,7 +2,8 @@ import { h, fill } from '../dom.js';
 import { peso } from '../format.js';
 import { empty } from '../ui.js';
 import { getUser } from '../api.js';
-import { cartItems, cartSubtotal, lineTotal, setQuantity, clearCart, onCartChange } from '../cart.js';
+import { cartItems, cartSubtotal, lineTotal, setQuantity, clearCart, onCartChange, getTable } from '../cart.js';
+import { tableBanner } from './guest.js';
 
 let stop = null; // only the cart page on screen listens
 
@@ -27,15 +28,16 @@ export function cartView() {
           h('output', null, item.quantity),
           h('button', { type: 'button', 'aria-label': 'One more', onclick: () => setQuantity(item.key, item.quantity + 1) }, '+')),
         h('button', { class: 'btn btn-ghost', type: 'button', onclick: () => setQuantity(item.key, 0) }, 'Remove'))));
-    fill(root, head,
+    fill(root, head, tableBanner(),
       h('div', { class: 'cart-layout' }, h('div', { class: 'list' }, lines),
       h('div', { class: 'card totals' },
         h('h2', null, 'Order summary'),
         h('div', { class: 'row' }, h('span', null, `Subtotal (${items.reduce((n, i) => n + i.quantity, 0)} ${items.reduce((n, i) => n + i.quantity, 0) === 1 ? 'item' : 'items'})`), h('strong', { class: 'money grand' }, peso(cartSubtotal()))),
         h('p', { class: 'muted' }, 'Discounts and the final price are confirmed at checkout.'),
-        getUser()
+        getUser() || getTable()
           ? h('a', { class: 'btn btn-primary btn-block', href: '#/checkout' }, 'Checkout')
           : h('a', { class: 'btn btn-primary btn-block', href: '#/login?next=%23%2Fcheckout' }, 'Sign in to checkout'),
+        !getUser() && getTable() && h('a', { class: 'btn btn-light btn-block', href: '#/login?next=%23%2Fcheckout' }, 'Sign in to earn points'),
         h('button', { class: 'btn btn-ghost btn-block', type: 'button', onclick: clearCart }, 'Clear cart'))));
   };
   draw();

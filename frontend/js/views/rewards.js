@@ -3,35 +3,10 @@ import { get, post } from '../api.js';
 import { when } from '../format.js';
 import { empty, toast, skeletons, openSheet } from '../ui.js';
 import { go } from '../router.js';
-import qrcode from '../../vendor/qrcode.mjs';
+import { qrSvg } from '../qr.js';
 
 const REASON = { earn: 'Order', redeem: 'Reward used', adjust: 'Adjustment', reverse: 'Points taken back' };
 const STATUS_TEXT = { active: 'Ready to show', redeemed: 'Used', expired: 'Expired', cancelled: 'Cancelled' };
-
-// Draws the code as an SVG built from rectangles in the browser, so it works offline and the token goes nowhere.
-function qrSvg(text) {
-  const qr = qrcode(0, 'M');
-  qr.addData(text);
-  qr.make();
-  const n = qr.getModuleCount();
-  const quiet = 4;
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', `0 0 ${n + quiet * 2} ${n + quiet * 2}`);
-  svg.setAttribute('role', 'img');
-  svg.setAttribute('aria-label', 'QR code to show at the counter');
-  svg.setAttribute('shape-rendering', 'crispEdges');
-  const bg = document.createElementNS(NS, 'rect');
-  bg.setAttribute('width', '100%'); bg.setAttribute('height', '100%'); bg.setAttribute('class', 'qr-bg');
-  svg.append(bg);
-  const path = document.createElementNS(NS, 'path');
-  let d = '';
-  for (let r = 0; r < n; r += 1) for (let c = 0; c < n; c += 1) if (qr.isDark(r, c)) d += `M${c + quiet} ${r + quiet}h1v1h-1z`;
-  path.setAttribute('d', d);
-  path.setAttribute('class', 'qr-fg');
-  svg.append(path);
-  return svg;
-}
 
 export function rewardsView() {
   const root = h('div', null,
@@ -113,7 +88,7 @@ export function codeView({ params }) {
       h('div', { class: 'page-head' }, h('a', { class: 'back', href: '#/rewards' }, '← Rewards'),
         h('p', { class: 'eyebrow' }, STATUS_TEXT[code.status]), h('h1', null, code.rewardName)),
       h('section', { class: 'card qr-card' },
-        live ? qrSvg(code.qrToken) : h('div', { class: `qr-done ${code.status}` }, code.status === 'redeemed' ? '✓' : '–'),
+        live ? qrSvg(code.qrToken, 'QR code to show at the counter') : h('div', { class: `qr-done ${code.status}` }, code.status === 'redeemed' ? '✓' : '–'),
         live
           ? [h('p', { class: 'big' }, 'Show this at the counter'), h('p', { class: 'muted' }, `${code.points} points will be used when the staff scan it. Valid until ${when(code.expiresAt)}.`)]
           : h('p', { class: 'muted' }, code.status === 'redeemed' ? `Enjoy! Used ${when(code.redeemedAt)}.` : code.status === 'expired' ? 'This code has expired. Your points were not used.' : 'This code was cancelled. Your points are free again.')),

@@ -9,7 +9,8 @@ Development is backend first. The mobile apps and dashboard will be added after 
 | Folder | Contents |
 | --- | --- |
 | `backend/` | Node.js, Express 5, MySQL API (`/api/v1`) |
-| `frontend/` | Web app (plain HTML, CSS and JavaScript, no build step), served by the API at `/` |
+| `frontend/` | Web app, served by the API at `/` |
+| `frontend-react/` | React source of the ordering screen; `npm run build` writes `frontend/js/react/ordering.js` |
 | `docker-compose.yml` | Local MySQL 8.4 for development and tests |
 
 ## Backend: local setup

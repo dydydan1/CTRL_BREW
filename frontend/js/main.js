@@ -1,8 +1,7 @@
 import { restoreSession, onSessionChange } from './api.js';
 import { defineRoutes, configureRouter, start, render } from './router.js';
 import { mount, loadShop, loadUnread, refreshNav } from './layout.js';
-import { menuView } from './views/menu.js';
-import { cartView } from './views/cart.js';
+import { menuView, orderView } from './react/ordering.js';
 import { accountView } from './views/account.js';
 import { ownerHomeView, menuAdminView } from './views/owner.js';
 import { businessView } from './views/owner-shop.js';
@@ -10,15 +9,19 @@ import { reportsView } from './views/owner-admin.js';
 import { rewardsView, codeView } from './views/rewards.js';
 import { helpView } from './views/help.js';
 import { notificationsView } from './views/notifications.js';
-import { checkoutView } from './views/checkout.js';
 import { queueView, availabilityView, scanView } from './views/staff.js';
-import { ordersView, orderDetailView } from './views/orders.js';
+import { ordersView, orderDetailView, trackView } from './views/orders.js';
+import { scanTableView } from './views/guest.js';
+import { getUser } from './api.js';
+import { lastGuestOrder } from './cart.js';
 import { loginView, registerView, verifyView, forgotView, resetView } from './views/auth.js';
 
 defineRoutes([
   { path: '/menu', view: menuView, nav: 'menu' },
-  { path: '/cart', view: cartView, nav: 'cart' },
-  { path: '/checkout', view: checkoutView, nav: 'cart', access: ['customer'] },
+  { path: '/cart', view: orderView, nav: 'cart' },
+  { path: '/checkout', view: orderView, nav: 'cart' },
+  { path: '/t/:token', view: scanTableView, nav: 'menu' },
+  { path: '/track/:token', view: trackView, nav: 'menu' },
   { path: '/orders', view: ordersView, nav: 'orders', access: ['customer'] },
   { path: '/orders/:id', view: orderDetailView, nav: 'orders', access: ['customer'] },
   { path: '/rewards', view: rewardsView, nav: 'rewards', access: ['customer'] },
@@ -31,7 +34,7 @@ defineRoutes([
   { path: '/staff/scan', view: scanView, nav: 'scan', access: ['staff', 'owner'] },
   { path: '/owner', view: ownerHomeView, nav: 'home', access: ['owner'] },
   { path: '/owner/menu', view: menuAdminView, nav: 'menu', access: ['owner'] },
-  { path: '/owner/reports', view: reportsView, nav: 'home', access: ['owner'] },
+  { path: '/owner/reports', view: reportsView, nav: 'reports', access: ['owner'] },
   { path: '/owner/business', view: businessView, nav: 'business', access: ['owner'] },
   { path: '/login', view: loginView, layout: 'auth', access: 'guest' },
   { path: '/register', view: registerView, layout: 'auth', access: 'guest' },
@@ -52,4 +55,6 @@ onSessionChange((user) => {
 });
 
 await Promise.all([restoreSession(), loadShop()]);
+// GCash and Maya send everyone back to the orders page; a guest has none, so show their order instead.
+if (!getUser() && location.hash.startsWith('#/orders') && lastGuestOrder()) location.hash = `#/track/${lastGuestOrder()}`;
 await start();

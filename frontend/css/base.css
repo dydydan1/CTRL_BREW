@@ -88,6 +88,15 @@ img { max-width: 100%; display: block; }
   font-size: 11px; font-weight: 700;
 }
 
+/* Phones show only the search, and only on the menu; larger screens get the full bar on every page. */
+.topbar { display: none; padding: var(--space-3) var(--space-4) 0; }
+.topbar[data-page='menu']:has(.search) { display: block; }
+.topbar-end { display: none; }
+.search { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-3); background: var(--white); border: 1px solid var(--sage-200); border-radius: var(--radius-sm); color: var(--muted); }
+.search:focus-within { border-color: var(--sage-700); box-shadow: 0 0 0 3px var(--sage-100); }
+.search input { flex: 1; min-width: 0; min-height: 42px; border: 0; background: transparent; color: var(--text); outline: none; }
+.search svg, .clock svg { flex: none; width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
 .sidebar { display: none; }
 
 /* Sign out lives in the sidebar (desktop) and the top bar (phone), on every page. */
@@ -124,9 +133,27 @@ img { max-width: 100%; display: block; }
   .sidebar .nav-link[aria-current='page']::before { display: none; }
   .sidebar .badge-count { position: static; margin-left: auto; }
   .side-foot { margin-top: auto; display: grid; gap: var(--space-3); padding-top: var(--space-3); border-top: 1px solid var(--hover-on-brand); }
-  /* Shop status floats at the top right of the page on desktop. */
-  .sidebar .open-pill { position: fixed; top: var(--space-4); right: var(--space-6); z-index: 15; padding: 6px 14px; font-size: var(--fs-14); border: 1px solid var(--line); box-shadow: var(--shadow); }
-  .sidebar .open-pill[data-open='false'] { border-color: var(--sage-800); }
+  .topbar, .topbar[data-page='menu']:has(.search) {
+    position: sticky; top: 0; z-index: 15; height: var(--topbar-h); margin-left: var(--sidebar-w); padding: 0 var(--space-6);
+    display: flex; align-items: center; justify-content: space-between; gap: var(--space-4);
+    background: var(--white); border-bottom: 1px solid var(--line);
+  }
+  .topbar .search { flex: 0 1 420px; }
+  .topbar-title { font-family: var(--font-head); font-size: var(--fs-18); }
+  .topbar-end { display: flex; align-items: center; gap: var(--space-3); }
+  .topbar .open-pill { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 14px; border-radius: var(--radius-sm); background: var(--sage-100); font-size: var(--fs-14); white-space: nowrap; }
+  .topbar .open-pill::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--sage-600); }
+  .topbar .open-pill[data-open='false'] { background: var(--sage-800); }
+  .topbar .open-pill[data-open='false']::before { background: var(--sage-300); }
+  .clock { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 14px; border-radius: var(--radius-sm); background: var(--neutral); font-size: var(--fs-14); font-weight: 600; white-space: nowrap; }
+  .topbar .bell { color: var(--ink); }
+  .topbar .bell:hover, .topbar .bell[aria-current='page'] { background: var(--neutral); }
+  .side-foot:not(:has(*)) { display: none; }
+  .profile { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius); color: var(--ink); text-decoration: none; line-height: 1.25; }
+  .profile:hover { background: var(--hover-on-brand); }
+  .profile strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .profile .stack-xs { min-width: 0; }
+  .avatar { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 50%; background: var(--sage-800); color: var(--white); font-family: var(--font-head); font-size: var(--fs-14); font-weight: 700; }
   .sidebar .signout { padding: 13px var(--space-4); border-radius: var(--radius); width: 100%; font-family: var(--font-head); font-size: var(--fs-16); }
   .sidebar .signout:hover { background: var(--hover-on-brand); }
   .main { margin-left: var(--sidebar-w); max-width: none; padding: var(--space-5) var(--space-6) var(--space-6); }

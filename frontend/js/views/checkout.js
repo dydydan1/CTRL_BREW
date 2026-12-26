@@ -1,8 +1,8 @@
 import { h, fill } from '../dom.js';
-import { get, post, ApiError } from '../api.js';
+import { get, post, getUser, ApiError } from '../api.js';
 import { peso, manilaInput, fromManilaInput } from '../format.js';
-import { empty, alertBox, toast } from '../ui.js';
-import { cartItems, clearCart } from '../cart.js';
+import { empty, alertBox, toast, field } from '../ui.js';
+import { cartItems, clearCart, newId, getTable, setTable, setLastGuestOrder } from '../cart.js';
 import { go } from '../router.js';
 
 // The cart in the shape the API takes. Names and prices are not sent: the server prices everything.
@@ -22,9 +22,19 @@ export function checkoutView() {
   if (!cartItems().length) {
     return empty('Your cart is empty', 'Add something from the menu first.', h('a', { class: 'btn btn-primary', href: '#/menu' }, 'Browse the menu'));
   }
-  const state = { orderType: 'takeout', timing: 'now', scheduled: '', promoCode: '' };
+  const user = getUser();
+  const table = getTable();
+  // No account: only someone who scanned a table or counter code may order.
+  const guest = !user;
+  if (guest && !table) {
+    return empty('Sign in to checkout', 'Or scan the QR code on your table to order as a guest.', h('a', { class: 'btn btn-primary', href: '#/login?next=%23%2Fcheckout' }, 'Sign in'));
+  }
+  if (user && user.role !== 'customer') return empty('Customers only', 'Staff and owner accounts cannot place orders.');
+  const name = guest && field({ id: 'guest-name', label: 'Your name', autocomplete: 'name' });
+  const phone = guest && field({ id: 'guest-phone', label: 'Mobile number', type: 'tel', autocomplete: 'tel', placeholder: '09171234567' });
+  const state = { orderType: table?.kind === 'table' ? 'dine_in' : 'takeout', timing: 'now', scheduled: '', promoCode: '' };
   // One id per checkout visit: tapping Place order twice, or retrying after a dropped connection, creates one order.
-  const clientRequestId = crypto.randomUUID();
+  const clientRequestId = newId();
   let quote = null;
 
   const summary = h('div', { class: 'card totals', 'aria-live': 'polite' }, h('p', { class: 'muted' }, 'Pricing your order…'));
@@ -87,13 +97,18 @@ export function checkoutView() {
     placeButton.disabled = true;
     placeButton.textContent = 'Placing your order…';
     try {
-      const order = await post('/orders', { ...body(), clientRequestId });
+      const request = { ...body(), clientRequestId, ...(table ? { servicePointToken: table.token } : {}) };
+      const order = guest
+        ? await post('/orders/guest', { ...request, guestName: name.input.value.trim(), guestPhone: phone.input.value.replace(/[\s-]/g, '') })
+        : await post('/orders', request);
+      if (guest) setLastGuestOrder(order.guestToken);
+      setTable(null);
       clearCart();
       toast(`Order ${order.orderNumber} placed`);
-      go(`#/orders/${order.id}`);
+      go(guest ? `#/track/${order.guestToken}` : `#/orders/${order.id}`);
     } catch (error) {
       if (!(error instanceof ApiError)) throw error;
-      alert.textContent = error.message;
+      alert.textContent = error.details[0]?.message ?? error.message;
       alert.hidden = false;
       placeButton.disabled = false;
       placeButton.textContent = 'Place order';
@@ -104,9 +119,11 @@ export function checkoutView() {
     h('div', { class: 'page-head' }, h('p', { class: 'eyebrow' }, 'Checkout'), h('h1', null, 'Review and order')),
     h('div', { class: 'checkout' },
       h('div', { class: 'stack-lg' },
+        guest && h('section', { class: 'card stack' }, h('h2', null, `Your details (${table.label})`), name.el, phone.el,
+          h('p', { class: 'muted small' }, 'Staff use these to call out your order.')),
         h('section', { class: 'card stack' }, h('h2', null, 'How'),
           segmented('orderType', [['takeout', 'Takeout'], ['dine_in', 'Dine in']], state.orderType, (v) => { state.orderType = v; price(); })),
-        h('section', { class: 'card stack' }, h('h2', null, 'When'),
+        !guest && h('section', { class: 'card stack' }, h('h2', null, 'When'),
           segmented('timing', [['now', 'As soon as possible'], ['later', 'Schedule']], state.timing, (v) => {
             state.timing = v;
             timeInput.hidden = timeHint.hidden = v !== 'later';
@@ -114,7 +131,7 @@ export function checkoutView() {
             price();
           }),
           h('label', { for: 'when', class: 'sr-only' }, 'Pickup time'), timeInput, timeHint),
-        h('section', { class: 'card stack' }, h('h2', null, 'Promo code'),
+        !guest && h('section', { class: 'card stack' }, h('h2', null, 'Promo code'),
           h('label', { for: 'promo', class: 'sr-only' }, 'Promo code'),
           h('div', { class: 'inline-form' }, promoInput,
             h('button', { class: 'btn btn-light', type: 'button', onclick: () => { state.promoCode = promoInput.value.trim(); promoMsg.textContent = ''; price(); } }, 'Apply')),

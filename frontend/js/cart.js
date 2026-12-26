@@ -24,7 +24,7 @@ const signature = (i) => JSON.stringify([i.productId, i.note ?? '', i.selections
 export function addToCart(item) {
   const same = items.find((i) => signature(i) === signature(item));
   if (same) same.quantity = Math.min(MAX_QTY, same.quantity + item.quantity);
-  else items.push({ ...item, key: crypto.randomUUID() });
+  else items.push({ ...item, key: newId() });
   save();
 }
 
@@ -40,3 +40,13 @@ export function clearCart() {
   items = [];
   save();
 }
+
+// crypto.randomUUID needs https or localhost; a phone testing over Wi-Fi has neither.
+export const newId = () => crypto.randomUUID?.() ?? '10000000-1000-4000-8000-100000000000'.replace(/[018]/g,
+  (c) => (c ^ (crypto.getRandomValues(new Uint8Array(1))[0] & (15 >> (c / 4)))).toString(16));
+
+// The scanned table or counter lasts as long as the browser tab; the guest's last order is kept for tracking.
+export const getTable = () => { try { return JSON.parse(sessionStorage.getItem('cb.table')); } catch { return null; } };
+export const setTable = (table) => (table ? sessionStorage.setItem('cb.table', JSON.stringify(table)) : sessionStorage.removeItem('cb.table'));
+export const lastGuestOrder = () => localStorage.getItem('cb.guestOrder');
+export const setLastGuestOrder = (token) => localStorage.setItem('cb.guestOrder', token);

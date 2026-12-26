@@ -76,11 +76,13 @@ function proposeSheet(order, done) {
   });
 }
 
+const where = (o) => [o.customerName, o.orderType === 'dine_in' ? 'Dine in' : 'Takeout', o.tableLabel].filter(Boolean).join(' · ');
+
 async function historySheet(order) {
   const full = await get(`/queue/orders/${order.id}`);
   openSheet({
     title: `Order #${full.orderNumber}`,
-    subtitle: `${full.customerName} · ${peso(full.totalCentavos)} · ${paymentText(full.paymentStatus)}`,
+    subtitle: `${where(full)}${full.isGuest ? ' (Guest)' : ''} · ${peso(full.totalCentavos)} · ${paymentText(full.paymentStatus)}`,
     body: [
       h('section', { class: 'stack' }, h('h3', null, 'History'),
         h('ol', { class: 'timeline' }, full.history.map((x) => h('li', null,
@@ -103,7 +105,7 @@ function orderCard(order, refresh) {
   return h('article', { class: 'card ticket', 'data-status': order.status },
     h('div', { class: 'row' }, h('strong', { class: 'ticket-no' }, `#${order.orderNumber}`), h('span', { class: 'muted small' }, ago(order.createdAt))),
     h('div', { class: 'row small' },
-      h('span', null, `${order.customerName} · ${order.orderType === 'dine_in' ? 'Dine in' : 'Takeout'}`),
+      h('span', null, where(order), order.isGuest && [' ', h('span', { class: 'tag' }, 'Guest')]),
       h('span', { class: unpaid ? 'pay-tag' : 'pay-tag paid' }, paymentText(order.paymentStatus))),
     order.scheduledFor && h('p', { class: 'sched' }, `For ${when(order.scheduledFor)}`),
     order.timeProposal && h('p', { class: 'alert alert-info small' }, `Waiting for the customer: ${when(order.timeProposal.proposedFor)}`),

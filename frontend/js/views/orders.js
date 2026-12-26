@@ -1,6 +1,6 @@
 import { reviewSheet } from './help.js';
 import { h, fill } from '../dom.js';
-import { get, post, ApiError } from '../api.js';
+import { get, post, ApiError, getUser } from '../api.js';
 import { peso, when, STATUS, paymentText, manilaInput, fromManilaInput } from '../format.js';
 import { empty, toast, skeletons, alertBox } from '../ui.js';
 
@@ -15,9 +15,12 @@ const startedPayments = () => { try { return JSON.parse(localStorage.getItem(PAY
 const rememberPayment = (id) => localStorage.setItem(PAY_KEY, JSON.stringify([...new Set([...startedPayments(), id])]));
 const forgetPayment = (id) => localStorage.setItem(PAY_KEY, JSON.stringify(startedPayments().filter((x) => x !== id)));
 
+// A signed-in order is keyed by its id; a guest order by its secret token.
+const payBase = (key) => (typeof key === 'number' ? `/payments/orders/${key}` : `/payments/guest/${key}`);
+
 async function checkPayment(orderId) {
   try {
-    const result = await post(`/payments/orders/${orderId}/online/check`);
+    const result = await post(`${payBase(orderId)}/online/check`);
     if (result.status !== 'pending') forgetPayment(orderId);
     return result;
   } catch (error) {
@@ -44,7 +47,7 @@ export function ordersView() {
   root.append(list);
 
   const load = async () => {
-    for (const id of startedPayments()) await checkPayment(id).catch(() => {});
+    for (const id of startedPayments().filter((x) => typeof x === 'number')) await checkPayment(id).catch(() => {});
     const orders = await get('/orders');
     if (!orders.length) {
       fill(list, empty('No orders yet', 'Your orders show up here once you place one.', h('a', { class: 'btn btn-primary', href: '#/menu' }, 'Order now')));
@@ -76,7 +79,7 @@ function progress(status) {
   }, STATUS[s])));
 }
 
-function paymentSection(order, refresh) {
+function paymentSection(order, refresh, key = order.id) {
   const alert = alertBox();
   if (order.paymentStatus !== 'unpaid') {
     return h('section', { class: 'card stack' }, h('h2', null, 'Payment'), h('p', null, paymentText(order.paymentStatus)));
@@ -94,8 +97,8 @@ function paymentSection(order, refresh) {
       button.disabled = true;
       alert.hidden = true;
       try {
-        const payment = await post(`/payments/orders/${order.id}/online`, { method });
-        rememberPayment(order.id);
+        const payment = await post(`${payBase(key)}/online`, { method });
+        rememberPayment(key);
         if (payment.checkoutUrl) location.assign(payment.checkoutUrl);
         else { alert.textContent = 'Your payment is being set up. Try again in a moment.'; alert.hidden = false; }
       } catch (error) {
@@ -110,7 +113,7 @@ function paymentSection(order, refresh) {
     async onclick() {
       check.disabled = true;
       try {
-        const result = await checkPayment(order.id);
+        const result = await checkPayment(key);
         if (!result) toast('No online payment is waiting for this order.');
         else if (result.status === 'paid') toast('Payment received. Thank you!');
         else if (result.status === 'pending') toast('Not paid yet. Finish paying in GCash or Maya, then check again.');
@@ -145,6 +148,16 @@ function proposalSection(order, refresh) {
     h('div', { class: 'field' }, h('label', { for: 'other-time' }, 'Ask for another time instead (optional)'), other),
     alert);
 }
+
+const itemsCard = (order) => h('section', { class: 'card totals' },
+  order.items.map((i) => h('div', { class: 'stack-xs' },
+    h('div', { class: 'row' }, h('span', null, `${i.quantity} × ${i.name}`), h('span', { class: 'money' }, peso(i.lineTotalCentavos))),
+    i.options.length > 0 && h('p', { class: 'muted small' }, i.options.map((o) => o.choiceName).join(', ')),
+    i.note && h('p', { class: 'small note' }, `“${i.note}”`))),
+  h('hr', { class: 'rule' }),
+  h('div', { class: 'row' }, h('span', null, 'Subtotal'), h('span', { class: 'money' }, peso(order.subtotalCentavos))),
+  order.discountCentavos > 0 && h('div', { class: 'row discount' }, h('span', null, order.promotion?.title ?? 'Discount'), h('span', { class: 'money' }, `−${peso(order.discountCentavos)}`)),
+  h('div', { class: 'row grand' }, h('span', null, 'Total'), h('span', { class: 'money' }, peso(order.totalCentavos))));
 
 export function orderDetailView({ params }) {
   const id = Number(params.id);
@@ -183,17 +196,42 @@ export function orderDetailView({ params }) {
             h('dt', null, 'Placed'), h('dd', null, when(order.createdAt)),
             h('dt', null, 'Payment'), h('dd', null, paymentText(order.paymentStatus))))),
         h('div', { class: 'stack-lg' },
-          h('section', { class: 'card totals' },
-            order.items.map((i) => h('div', { class: 'stack-xs' },
-              h('div', { class: 'row' }, h('span', null, `${i.quantity} × ${i.name}`), h('span', { class: 'money' }, peso(i.lineTotalCentavos))),
-              i.options.length > 0 && h('p', { class: 'muted small' }, i.options.map((o) => o.choiceName).join(', ')),
-              i.note && h('p', { class: 'small note' }, `“${i.note}”`))),
-            h('hr', { class: 'rule' }),
-            h('div', { class: 'row' }, h('span', null, 'Subtotal'), h('span', { class: 'money' }, peso(order.subtotalCentavos))),
-            order.discountCentavos > 0 && h('div', { class: 'row discount' }, h('span', null, order.promotion?.title ?? 'Discount'), h('span', { class: 'money' }, `−${peso(order.discountCentavos)}`)),
-            h('div', { class: 'row grand' }, h('span', null, 'Total'), h('span', { class: 'money' }, peso(order.totalCentavos)))),
+          itemsCard(order),
           cancel,
           order.status === 'completed' && h('button', { class: 'btn btn-light btn-block', type: 'button', onclick: () => reviewSheet(id) }, 'Rate this order'))));
+  };
+  refresh().catch((error) => fill(root, h('div', { class: 'alert alert-error', role: 'alert' }, error.message)));
+  poll(root, () => (loaded ? refresh() : Promise.resolve()));
+  return root;
+}
+
+// The status page of a guest order. The token in the address is the only key to it.
+export function trackView({ params }) {
+  const { token } = params;
+  const root = h('div', null, skeletons(1));
+  let loaded = false;
+  let last = null;
+  const refresh = async () => {
+    if (startedPayments().includes(token)) await checkPayment(token).catch(() => {});
+    const order = await get(`/orders/guest/${encodeURIComponent(token)}`);
+    const json = JSON.stringify(order);
+    if (json === last) return;
+    last = json;
+    loaded = true;
+    fill(root,
+      h('div', { class: 'page-head' },
+        h('p', { class: 'eyebrow' }, [`Order #${order.orderNumber}`, order.tableLabel].filter(Boolean).join(' · ')),
+        h('h1', null, STATUS[order.status] ?? order.status),
+        h('p', { class: 'muted' }, 'Save or bookmark this page to check your order later.')),
+      h('div', { class: 'checkout' },
+        h('div', { class: 'stack-lg' }, progress(order.status), paymentSection(order, refresh, token),
+          // Guests earn no points, so say what an account gets them from the next order on.
+          !getUser() && h('section', { class: 'card stack' },
+            h('h2', null, 'Earn rewards next time'),
+            h('p', { class: 'muted small' }, 'This order does not earn points. With a free account, your next completed and paid orders do.'),
+            h('a', { class: 'btn btn-light btn-block', href: '#/register' }, 'Create an account'))),
+        h('div', { class: 'stack-lg' }, itemsCard(order),
+          h('a', { class: 'btn btn-light btn-block', href: '#/menu' }, 'Back to the menu'))));
   };
   refresh().catch((error) => fill(root, h('div', { class: 'alert alert-error', role: 'alert' }, error.message)));
   poll(root, () => (loaded ? refresh() : Promise.resolve()));
