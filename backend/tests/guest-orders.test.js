@@ -6,6 +6,7 @@ import { createApp } from '../src/app.js';
 import { awardIfEligible } from '../src/modules/loyalty/points.service.js';
 import { createQueueService } from '../src/modules/orders/queue.service.js';
 import { createCashService } from '../src/modules/payments/cash.service.js';
+import { eraseOldGuestData } from '../src/services/guestEraseWorker.js';
 
 const db = createDatabase();
 // Stands in for Xendit: hands out a payment link and reports it as paid.
@@ -170,6 +171,20 @@ describe('guest checkout from a QR code', () => {
 
   it('refuses an email address that is not one', async () => {
     expect((await guestOrder({ guestEmail: 'juan@' })).status).toBe(400);
+  });
+
+  it('erases a guest\'s name, phone and link after 90 days, and keeps the order', async () => {
+    const { body } = await guestOrder({ guestEmail: 'juan@example.com' });
+    const day = 86_400_000;
+    expect(await eraseOldGuestData(db, new Date(Date.now() + 89 * day))).toEqual({ orders: 0, guests: 0 });
+    expect(await eraseOldGuestData(db, new Date(Date.now() + 91 * day))).toEqual({ orders: 1, guests: 1 });
+
+    const order = await db('orders').where({ id: body.data.id }).first();
+    expect(order).toMatchObject({ customer_name: 'Guest', guest_token: null, guest_email: null, total_centavos: body.data.totalCentavos });
+    expect((await db('users').where({ id: order.user_id }).first()).full_name).toBe('Guest');
+    expect((await db('guest_profiles').where({ user_id: order.user_id }).first()).phone_number).toBe(`erased-${order.user_id}`);
+    // Running again changes nothing.
+    expect(await eraseOldGuestData(db, new Date(Date.now() + 92 * day))).toEqual({ orders: 0, guests: 0 });
   });
 
   it('lets a guest pay online with the order token once the shop confirms', async () => {

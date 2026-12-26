@@ -30,3 +30,5 @@ Accounts: customers register themselves (email code needed). The owner is create
 
 ## Theme
 `frontend/css/tokens.css` holds the sage palette and the fonts. No other file may contain colours (a test checks this).
+
+Guest names, phone numbers, emails and status links are erased automatically after 90 days, when the server starts and then daily. Orders and totals are kept. Old database backups still hold them until the backups themselves are deleted.
