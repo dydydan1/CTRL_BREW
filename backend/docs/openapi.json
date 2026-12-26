@@ -12920,6 +12920,11 @@
                     "type": "string",
                     "example": "09171234567"
                   },
+                  "guestEmail": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Optional. A receipt is sent here once the order is paid, then the address is erased."
+                  },
                   "items": {
                     "type": "array",
                     "items": {

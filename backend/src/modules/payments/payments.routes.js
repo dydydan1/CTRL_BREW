@@ -31,9 +31,9 @@ const startSchema = {
   body: z.strictObject({ method: z.enum(['gcash', 'maya']) }),
 };
 
-export function createPaymentsRoutes({ db, xendit }) {
-  const cash = createCashService({ db });
-  const online = createOnlineService({ db, xendit });
+export function createPaymentsRoutes({ db, xendit, mailer }) {
+  const cash = createCashService({ db, mailer });
+  const online = createOnlineService({ db, xendit, mailer });
   const refunds = createRefundsService({ db, xendit });
   const clientInfo = (req) => ({ ipAddress: req.ip, requestId: req.id });
   const router = Router();

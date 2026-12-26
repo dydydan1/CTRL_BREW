@@ -2,6 +2,7 @@ import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { paymentNotCompleted, paymentPaid } from '../notifications/events.js';
 import { awardIfEligible } from '../loyalty/points.service.js';
+import { sendGuestReceipt } from './receipt.js';
 
 // Online payment opens once the shop has confirmed the order (DAN's decision).
 const PAYABLE = ['confirmed', 'preparing', 'ready_for_pickup'];
@@ -14,7 +15,7 @@ const publicView = (row) => ({
   checkoutUrl: row.checkout_url, expiresAt: row.expires_at ? row.expires_at.toISOString() : null,
 });
 
-export function createOnlineService({ db, xendit }) {
+export function createOnlineService({ db, xendit, mailer }) {
   const { client } = xendit;
 
   // Asks Xendit for the real status and moves the payment on if it has finished. Safe to repeat.
@@ -48,6 +49,8 @@ export function createOnlineService({ db, xendit }) {
           await recordAudit(trx, { actor: SYSTEM, action: 'payment.paid_twice', entityType: 'order', entityId: order.id, metadata: { paymentId: payment.id } });
         }
       });
+    // Does nothing unless this order is a guest's with an email still waiting.
+    if (outcome === 'paid') await sendGuestReceipt(db, mailer, payment.order_id);
     return { handled: true, status: real.status };
   }
 

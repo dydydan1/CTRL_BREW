@@ -239,7 +239,7 @@ FAQs and announcements. Customers read the published ones; the owner manages the
 
 | Method | Path | Access | What it does |
 | --- | --- | --- | --- |
-| POST | `/orders/guest` | Public | Order from a QR code with a name and phone (no account); 5 per number per day |
+| POST | `/orders/guest` | Public | Order from a QR code with a name and phone (no account); 5 per number per day. Optional `guestEmail` gets a receipt once paid |
 | GET | `/orders/guest/{token}` | Public | A guest's order status (the token is the key) |
 | POST | `/payments/guest/{token}/online` | Public | Guest starts a GCash or Maya payment |
 | POST | `/payments/guest/{token}/online/check` | Public | Guest checks a payment |

@@ -38,6 +38,7 @@ export function createOrdersService({ db }) {
         user_id: user.id,
         service_point_id: point?.id ?? null,
         guest_token: body.guestToken ?? null,
+        guest_email: body.guestEmail ?? null,
         customer_name: account.full_name,
         order_type: quote.orderType,
         scheduled_for: quote.scheduledFor ? new Date(quote.scheduledFor) : null,

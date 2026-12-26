@@ -77,6 +77,7 @@ export const guestOrderSchema = {
     guestName: z.string().trim().min(1, 'Enter your name.').max(60),
     guestPhone: z.string().trim().regex(/^(\+63|0)9\d{9}$/, 'Enter a Philippine mobile number, for example 09171234567.')
       .transform((v) => v.replace(/^0/, '+63')),
+    guestEmail: z.email('Enter a valid email address, or leave it empty.').max(254).optional(),
   }),
 };
 

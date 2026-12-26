@@ -2,15 +2,16 @@ import { AppError } from '../../utils/AppError.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { awardIfEligible } from '../loyalty/points.service.js';
 import { paymentPaid } from '../notifications/events.js';
+import { sendGuestReceipt } from './receipt.js';
 
 // An order has to be reviewed (Confirmed or later) before money is taken for it.
 const PAYABLE = ['confirmed', 'preparing', 'ready_for_pickup', 'completed'];
 
-export function createCashService({ db }) {
+export function createCashService({ db, mailer }) {
   return {
     // Staff confirm the shop really received the cash. Completing an order never does this by itself.
     async verify(actor, orderId, client, now = new Date()) {
-      return db.transaction(async (trx) => {
+      const paid = await db.transaction(async (trx) => {
         const order = await trx('orders').where({ id: orderId }).forUpdate().first();
         if (!order) throw new AppError(404, 'ORDER_NOT_FOUND', 'Order not found.');
         if (!PAYABLE.includes(order.status)) {
@@ -30,6 +31,8 @@ export function createCashService({ db }) {
         });
         return { id, orderId, method: 'cash', status: 'paid', amountCentavos: order.total_centavos, paidAt: now.toISOString() };
       });
+      await sendGuestReceipt(db, mailer, orderId);
+      return paid;
     },
   };
 }

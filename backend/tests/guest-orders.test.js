@@ -5,6 +5,7 @@ import { createDatabase } from '../src/config/database.js';
 import { createApp } from '../src/app.js';
 import { awardIfEligible } from '../src/modules/loyalty/points.service.js';
 import { createQueueService } from '../src/modules/orders/queue.service.js';
+import { createCashService } from '../src/modules/payments/cash.service.js';
 
 const db = createDatabase();
 // Stands in for Xendit: hands out a payment link and reports it as paid.
@@ -15,7 +16,8 @@ const xendit = {
     async getPaymentRequest() { return { status: 'SUCCEEDED', latestPaymentId: 'py-1' }; },
   },
 };
-const app = createApp({ db, mailer: { async send() {} }, xendit });
+const sent = [];
+const app = createApp({ db, mailer: { async send(mail) { sent.push(mail); } }, xendit });
 
 let latte; let milk; let oat; let token;
 async function seed() {
@@ -60,6 +62,7 @@ const guestOrder = (extra = {}) => request(app).post('/api/v1/orders/guest').sen
 });
 
 beforeEach(async () => {
+  sent.length = 0;
   await clean();
   await seed();
   await db('operating_hours').update({ is_open: true, open_time: '00:00:00', close_time: '00:00:00' });
@@ -144,6 +147,31 @@ describe('guest checkout from a QR code', () => {
     expect(res.status).toBe(400);
   });
 
+  it('emails a receipt once, after payment, and then forgets the address', async () => {
+    const { body } = await guestOrder({ guestEmail: 'juan@example.com' });
+    await db('orders').where({ id: body.data.id }).update({ status: 'confirmed' });
+    const base = `/api/v1/payments/guest/${body.data.guestToken}/online`;
+    await request(app).post(base).send({ method: 'gcash' });
+    expect(sent).toEqual([]);
+    await request(app).post(`${base}/check`);
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject({ to: 'juan@example.com', text: expect.stringContaining('1 x Latte') });
+    expect((await db('orders').where({ id: body.data.id }).first()).guest_email).toBeNull();
+  });
+
+  it('keeps a cash payment even when the receipt cannot be sent', async () => {
+    const { body } = await guestOrder({ guestEmail: 'juan@example.com' });
+    await db('orders').where({ id: body.data.id }).update({ status: 'confirmed' });
+    const [staff] = await db('users').insert({ role_id: (await db('roles').where({ code: 'staff' }).first()).id, full_name: 'Sam', email: 'sam@example.com', password_hash: 'x' });
+    const cash = createCashService({ db, mailer: { async send() { throw new Error('down'); } } });
+    await expect(cash.verify({ id: staff, role: 'staff' }, body.data.id, {})).resolves.toMatchObject({ status: 'paid' });
+    await db('audit_logs').where({ actor_user_id: staff }).del();
+  });
+
+  it('refuses an email address that is not one', async () => {
+    expect((await guestOrder({ guestEmail: 'juan@' })).status).toBe(400);
+  });
+
   it('lets a guest pay online with the order token once the shop confirms', async () => {
     const { body } = await guestOrder();
     const base = `/api/v1/payments/guest/${body.data.guestToken}/online`;
@@ -153,6 +181,7 @@ describe('guest checkout from a QR code', () => {
     expect(started.status).toBe(201);
     expect(started.body.data.checkoutUrl).toBe('https://pay.example/x');
     expect((await request(app).post(`${base}/check`)).body.data.status).toBe('paid');
+    expect(sent).toEqual([]); // no email was given, so no receipt
     expect((await request(app).post(`/api/v1/payments/guest/${'x'.repeat(24)}/online`).send({ method: 'gcash' })).status).toBe(404);
   });
 });
